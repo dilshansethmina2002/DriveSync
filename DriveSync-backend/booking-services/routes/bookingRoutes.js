@@ -42,11 +42,19 @@ bookingRouter.post('/', verifyToken, async (req, res) => {
       return res.status(400).json({ success: false, message: 'Invalid Vehicle ID format.' });
     }
 
-    const requestedStart = new Date(startDate);
-    const requestedEnd = new Date(endDate);
+    const parseDateTime = (dateStr, timeStr, fallbackTime) => {
+      if (!dateStr) return new Date(NaN);
+      if (/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) {
+        return new Date(`${dateStr}T${timeStr || fallbackTime}:00`);
+      }
+      return new Date(dateStr);
+    };
+
+    const requestedStart = parseDateTime(startDate, pickupTime, '09:00');
+    const requestedEnd = parseDateTime(endDate, returnTime, '18:00');
 
     if (isNaN(requestedStart.getTime()) || isNaN(requestedEnd.getTime()) || requestedStart >= requestedEnd) {
-      return res.status(400).json({ success: false, message: 'Invalid dates: Start date must be before end date.' });
+      return res.status(400).json({ success: false, message: 'Invalid dates/times: Return date & time must be after pickup.' });
     }
 
     // Step 1: Verify vehicle availability in Catalog Service (Port 5002)

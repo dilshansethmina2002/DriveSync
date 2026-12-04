@@ -24,188 +24,8 @@ import apiClient from '../api/apiClient';
 import BookingModal from '../components/BookingModal';
 import { getUser, isSessionExpired } from '../utils/auth';
 
-const MOCK_FLEET = [
-  {
-    _id: 'veh-mercedes-e',
-    brand: 'Mercedes-Benz',
-    model: 'E-Class',
-    year: 2024,
-    category: 'Luxury',
-    rating: 4.9,
-    dailyRate: 24500,
-    isAvailable: true,
-    seats: 5,
-    transmission: 'Auto',
-    fuelType: 'Hybrid',
-    hasAC: true,
-    location: 'Colombo',
-    luggageCapacity: '3 Large Bags',
-    mileageLimit: '200 km/day included',
-    imageUrl: 'https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=1000&q=85',
-  },
-  {
-    _id: 'veh-prado',
-    brand: 'Toyota',
-    model: 'Land Cruiser Prado',
-    year: 2023,
-    category: 'SUV',
-    rating: 4.9,
-    dailyRate: 28000,
-    isAvailable: true,
-    seats: 7,
-    transmission: 'Auto',
-    fuelType: 'Diesel',
-    hasAC: true,
-    location: 'Colombo',
-    luggageCapacity: '4 Large Bags',
-    mileageLimit: '200 km/day included',
-    imageUrl: 'https://images.unsplash.com/photo-1519641471654-76ce0107ad1b?auto=format&fit=crop&w=1000&q=85',
-  },
-  {
-    _id: 'veh-civic-hybrid',
-    brand: 'Honda',
-    model: 'Civic Hybrid',
-    year: 2024,
-    category: 'Hybrid/EV',
-    rating: 4.8,
-    dailyRate: 14500,
-    isAvailable: true,
-    seats: 5,
-    transmission: 'Auto',
-    fuelType: 'Hybrid',
-    hasAC: true,
-    location: 'Kandy',
-    luggageCapacity: '2 Large Bags',
-    mileageLimit: '150 km/day included',
-    imageUrl: 'https://images.unsplash.com/photo-1533473359331-0135ef1b58bf?auto=format&fit=crop&w=1000&q=85',
-  },
-  {
-    _id: 'veh-bmw-5',
-    brand: 'BMW',
-    model: '5 Series M Sport',
-    year: 2024,
-    category: 'Luxury',
-    rating: 4.9,
-    dailyRate: 26000,
-    isAvailable: false,
-    seats: 5,
-    transmission: 'Auto',
-    fuelType: 'Petrol',
-    hasAC: true,
-    location: 'Colombo',
-    luggageCapacity: '3 Large Bags',
-    mileageLimit: '180 km/day included',
-    imageUrl: 'https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=1000&q=85',
-  },
-  {
-    _id: 'veh-axio',
-    brand: 'Toyota',
-    model: 'Corolla Axio',
-    year: 2022,
-    category: 'Sedan',
-    rating: 4.7,
-    dailyRate: 11500,
-    isAvailable: true,
-    seats: 5,
-    transmission: 'Auto',
-    fuelType: 'Hybrid',
-    hasAC: true,
-    location: 'Airport',
-    luggageCapacity: '2 Large Bags',
-    mileageLimit: '150 km/day included',
-    imageUrl: 'https://images.unsplash.com/photo-1590362891991-f776e747a588?auto=format&fit=crop&w=1000&q=85',
-  },
-  {
-    _id: 'veh-velar',
-    brand: 'Range Rover',
-    model: 'Velar R-Dynamic',
-    year: 2024,
-    category: 'SUV',
-    rating: 5.0,
-    dailyRate: 35000,
-    isAvailable: true,
-    seats: 5,
-    transmission: 'Auto',
-    fuelType: 'Petrol',
-    hasAC: true,
-    location: 'Colombo',
-    luggageCapacity: '4 Large Bags',
-    mileageLimit: '200 km/day included',
-    imageUrl: 'https://images.unsplash.com/photo-1617788138017-80ad40651399?auto=format&fit=crop&w=1000&q=85',
-  },
-  {
-    _id: 'veh-hiace',
-    brand: 'Toyota',
-    model: 'HiAce Commuter',
-    year: 2023,
-    category: 'Van',
-    rating: 4.8,
-    dailyRate: 19500,
-    isAvailable: true,
-    seats: 12,
-    transmission: 'Manual',
-    fuelType: 'Diesel',
-    hasAC: true,
-    location: 'Airport',
-    luggageCapacity: '8 Large Bags',
-    mileageLimit: '250 km/day included',
-    imageUrl: 'https://images.unsplash.com/photo-1570125909232-eb263c188f7e?auto=format&fit=crop&w=1000&q=85',
-  },
-  {
-    _id: 'veh-tesla-3',
-    brand: 'Tesla',
-    model: 'Model 3 Long Range',
-    year: 2024,
-    category: 'Hybrid/EV',
-    rating: 4.9,
-    dailyRate: 23000,
-    isAvailable: true,
-    seats: 5,
-    transmission: 'Auto',
-    fuelType: 'Electric',
-    hasAC: true,
-    location: 'Colombo',
-    luggageCapacity: '2 Large Bags',
-    mileageLimit: '250 km/day included',
-    imageUrl: 'https://images.unsplash.com/photo-1560958089-b8a1929cea89?auto=format&fit=crop&w=1000&q=85',
-  },
-  {
-    _id: 'veh-vezel',
-    brand: 'Honda',
-    model: 'Vezel RS Sensing',
-    year: 2023,
-    category: 'SUV',
-    rating: 4.7,
-    dailyRate: 13500,
-    isAvailable: false,
-    seats: 5,
-    transmission: 'Auto',
-    fuelType: 'Hybrid',
-    hasAC: true,
-    location: 'Galle',
-    luggageCapacity: '3 Large Bags',
-    mileageLimit: '150 km/day included',
-    imageUrl: 'https://images.unsplash.com/photo-1549317661-bd82c8377279?auto=format&fit=crop&w=1000&q=85',
-  },
-  {
-    _id: 'veh-mazda-6',
-    brand: 'Mazda',
-    model: '6 SkyActiv',
-    year: 2022,
-    category: 'Sedan',
-    rating: 4.8,
-    dailyRate: 12800,
-    isAvailable: true,
-    seats: 5,
-    transmission: 'Manual',
-    fuelType: 'Petrol',
-    hasAC: true,
-    location: 'Kandy',
-    luggageCapacity: '2 Large Bags',
-    mileageLimit: '150 km/day included',
-    imageUrl: 'https://images.unsplash.com/photo-1580273916550-e323be2ae537?auto=format&fit=crop&w=1000&q=85',
-  },
-];
+const FALLBACK_IMAGE =
+  'https://images.unsplash.com/photo-1590362891991-f776e747a588?auto=format&fit=crop&w=1000&q=85';
 
 const CATEGORIES = ['All', 'Sedan', 'SUV', 'Van', 'Luxury', 'Hybrid/EV'];
 
@@ -215,7 +35,8 @@ export default function VehiclesPage() {
 
   const incoming = location.state?.searchFilters || {};
 
-  const [vehicles, setVehicles] = useState(MOCK_FLEET);
+  const [vehicles, setVehicles] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [category, setCategory] = useState(incoming.category || 'All');
   const [transmission, setTransmission] = useState('All');
@@ -227,29 +48,41 @@ export default function VehiclesPage() {
   const [detailVehicle, setDetailVehicle] = useState(null);
   const [bookingVehicle, setBookingVehicle] = useState(null);
 
-  useEffect(() => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    // Fetch live catalog vehicles if backend is running and merge with curated showcase
+  const loadVehicles = () => {
+    setLoading(true);
     apiClient
       .get('/catalog')
       .then((res) => {
         const liveList = res.data?.data || [];
-        if (liveList.length > 0) {
-          const normalized = liveList.map((v) => ({
-            ...v,
-            rating: v.rating || 4.8,
-            transmission: v.transmission === 'Automatic' ? 'Auto' : v.transmission || 'Auto',
-            hasAC: v.hasAC !== false,
-            imageUrl:
-              v.imageUrl ||
-              'https://images.unsplash.com/photo-1590362891991-f776e747a588?auto=format&fit=crop&w=1000&q=85',
-          }));
-          setVehicles([...normalized, ...MOCK_FLEET]);
+        const normalized = liveList.map((v) => ({
+          ...v,
+          rating: v.rating || 4.8,
+          transmission: v.transmission === 'Automatic' ? 'Auto' : v.transmission || 'Auto',
+          hasAC: v.hasAC !== false,
+          imageUrl: v.imageUrl || FALLBACK_IMAGE,
+        }));
+        setVehicles(normalized);
+
+        // Auto-open BookingModal if redirected back after login with a vehicleId
+        const pendingVehicleId = location.state?.vehicleId;
+        if (pendingVehicleId && getUser() && !isSessionExpired()) {
+          const match = normalized.find((v) => v._id === pendingVehicleId);
+          if (match && match.isAvailable !== false) {
+            setBookingVehicle(match);
+            navigate(location.pathname, { replace: true, state: {} });
+          }
         }
       })
       .catch(() => {
-        // Keep curated mock fleet seamlessly when backend is offline
-      });
+        toast.error('Unable to load vehicles from Catalog Service.');
+        setVehicles([]);
+      })
+      .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    loadVehicles();
   }, []);
 
   useEffect(() => {
@@ -523,8 +356,21 @@ export default function VehiclesPage() {
           </div>
         </div>
 
-        {/* 3. Responsive Vehicle Cards Grid or Empty State */}
-        {filteredVehicles.length === 0 ? (
+        {/* 3. Responsive Vehicle Cards Grid or Loading / Empty State */}
+        {loading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 py-12">
+            {[1, 2, 3, 4, 5, 6].map((n) => (
+              <div
+                key={n}
+                className="h-96 rounded-3xl bg-white border border-slate-100 animate-pulse p-6 space-y-4"
+              >
+                <div className="h-48 rounded-2xl bg-slate-100" />
+                <div className="h-5 w-2/3 rounded bg-slate-100" />
+                <div className="h-3 w-1/2 rounded bg-slate-100" />
+              </div>
+            ))}
+          </div>
+        ) : filteredVehicles.length === 0 ? (
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
@@ -650,11 +496,11 @@ export default function VehiclesPage() {
                             <span className="text-xs text-slate-400"> / day</span>
                           </div>
 
-                          <div className="flex items-center gap-2">
+                          <div className="flex items-center gap-2 shrink-0">
                             <button
                               type="button"
                               onClick={() => setDetailVehicle(vehicle)}
-                              className="rounded-xl border border-slate-200 px-3 py-2 text-xs font-semibold text-[#0A1F44] hover:border-[#00B4D8] hover:text-[#00B4D8] transition cursor-pointer"
+                              className="whitespace-nowrap rounded-xl border border-slate-200 bg-slate-50/80 px-3.5 py-2.5 text-xs font-bold text-[#0A1F44] hover:border-[#00B4D8] hover:bg-[#00E5FF]/10 transition cursor-pointer"
                             >
                               View Details
                             </button>
@@ -662,9 +508,9 @@ export default function VehiclesPage() {
                               type="button"
                               disabled={!available}
                               onClick={() => handleRentNow(vehicle)}
-                              className={`rounded-xl px-4 py-2.5 text-xs font-semibold transition-all duration-200 ${
+                              className={`whitespace-nowrap rounded-xl px-4 py-2.5 text-xs font-bold transition-all duration-200 ${
                                 available
-                                  ? 'bg-[#0A1F44] text-white hover:bg-[#00B4D8] hover:text-[#0A1F44] cursor-pointer'
+                                  ? 'bg-gradient-to-r from-[#0A1F44] to-[#0D2B5E] text-white shadow-sm hover:from-[#00B4D8] hover:to-[#00E5FF] hover:text-[#0A1F44] hover:shadow-[0_6px_18px_rgba(0,180,216,0.3)] cursor-pointer'
                                   : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                               }`}
                             >

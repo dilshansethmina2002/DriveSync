@@ -31,7 +31,7 @@ export const startPaymentConsumer = async () => {
               vehicleId: data.vehicleId,
               amount: data.totalPrice,
               currency: 'LKR',
-              paymentMethod: 'Credit Card', // Default until customer completes checkout
+              paymentMethod: 'Bank Transfer', // Default until customer completes checkout
               paymentType: 'Rental Payment',
               paymentStatus: 'Pending',
               description: `Rental payment for booking ${data.bookingId}`,

@@ -22,6 +22,7 @@ const vehicleSchema = new mongoose.Schema({
   luggageCapacity: { type: String, default: '2 Large Bags' },
   hasAC: { type: Boolean, default: true },
   mileageLimit: { type: String, default: '150 km / day' },
+  rating: { type: Number, default: 4.8, min: 1, max: 5 },
   extraFeatures: { type: [String], default: [] }
 }, { timestamps: true });
 

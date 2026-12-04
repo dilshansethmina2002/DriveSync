@@ -95,21 +95,38 @@ export const processPayment = async (data, user) => {
     );
   }
 
-  // (c) Record the transaction FIRST as "Pending".
-  //     If the server crashes while talking to the gateway, we still have a record.
-  const payment = await Payment.create({
-    paymentId: generatePaymentId(),
+  // (c) Reuse an existing Pending payment (e.g. auto-created by Kafka booking-created)
+  //     or record a new transaction as "Pending" before calling the gateway.
+  let payment = await Payment.findOne({
     bookingId: data.bookingId,
-    customerId,
-    vehicleId: data.vehicleId,
-    amount: data.amount,
-    currency: data.currency || config.defaultCurrency,
-    paymentMethod: data.paymentMethod,
     paymentType: data.paymentType,
-    description: data.description,
     paymentStatus: 'Pending',
-    statusHistory: [{ status: 'Pending', note: 'Payment created' }],
   });
+
+  if (payment) {
+    payment.customerId = customerId;
+    payment.vehicleId = data.vehicleId;
+    payment.amount = data.amount;
+    payment.currency = data.currency || config.defaultCurrency;
+    payment.paymentMethod = data.paymentMethod;
+    if (data.description) payment.description = data.description;
+    payment.statusHistory.push({ status: 'Pending', note: `Checkout initiated (${data.paymentMethod})` });
+    await payment.save();
+  } else {
+    payment = await Payment.create({
+      paymentId: generatePaymentId(),
+      bookingId: data.bookingId,
+      customerId,
+      vehicleId: data.vehicleId,
+      amount: data.amount,
+      currency: data.currency || config.defaultCurrency,
+      paymentMethod: data.paymentMethod,
+      paymentType: data.paymentType,
+      description: data.description,
+      paymentStatus: 'Pending',
+      statusHistory: [{ status: 'Pending', note: 'Payment created' }],
+    });
+  }
 
   // (d) Cash is paid at the counter: it stays Pending until an admin confirms it.
   if (data.paymentMethod === 'Cash') {
