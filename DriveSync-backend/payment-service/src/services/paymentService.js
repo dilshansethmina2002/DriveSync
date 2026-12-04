@@ -73,8 +73,11 @@ export const processPayment = async (data, user) => {
     if (String(booking.vehicleId) !== String(data.vehicleId)) {
       throw new AppError('vehicleId does not match the booking', 400);
     }
-    if (['Cancelled', 'Completed'].includes(booking.status)) {
+    if (['Cancelled', 'Rejected'].includes(booking.status)) {
       throw new AppError(`Cannot pay for a booking that is ${booking.status}`, 409);
+    }
+    if (booking.status === 'Completed' && data.paymentType !== 'Additional Charge') {
+      throw new AppError('Cannot make a standard rental or deposit payment on a Completed booking', 409);
     }
     // The rental payment must equal the booking total calculated by the Booking Service
     if (data.paymentType === 'Rental Payment' && Number(booking.totalPrice) !== Number(data.amount)) {
@@ -82,17 +85,19 @@ export const processPayment = async (data, user) => {
     }
   }
 
-  // (b) Prevent double charging: only ONE successful payment of each type per booking
-  const alreadyPaid = await Payment.findOne({
-    bookingId: data.bookingId,
-    paymentType: data.paymentType,
-    paymentStatus: 'Successful',
-  });
-  if (alreadyPaid) {
-    throw new AppError(
-      `A successful ${data.paymentType} already exists for this booking (${alreadyPaid.paymentId})`,
-      409
-    );
+  // (b) Prevent double charging: only ONE successful Rental Payment or Security Deposit per booking
+  if (data.paymentType !== 'Additional Charge') {
+    const alreadyPaid = await Payment.findOne({
+      bookingId: data.bookingId,
+      paymentType: data.paymentType,
+      paymentStatus: 'Successful',
+    });
+    if (alreadyPaid) {
+      throw new AppError(
+        `A successful ${data.paymentType} already exists for this booking (${alreadyPaid.paymentId})`,
+        409
+      );
+    }
   }
 
   // (c) Reuse an existing Pending payment (e.g. auto-created by Kafka booking-created)
@@ -149,9 +154,9 @@ export const processPayment = async (data, user) => {
   }
   await payment.save();
 
-  // (f) Let the Booking Service know the rental is paid (best effort, does not block)
+  // (f) Notify Booking Service on payment only if booking isn't awaiting Admin approval or already Ongoing/Completed
   if (payment.paymentStatus === 'Successful' && payment.paymentType === 'Rental Payment' && config.notifyBookingOnPayment) {
-    await bookingClient.confirmBooking(payment.bookingId);
+    await bookingClient.confirmBookingIfPending(payment.bookingId);
   }
 
   return payment;
@@ -299,9 +304,11 @@ export const getBookingSummary = async (bookingId, user) => {
     depositPaid: sum('Security Deposit', 'Successful') > 0,
     totalRentalPaid: sum('Rental Payment', 'Successful'),
     depositHeld: sum('Security Deposit', 'Successful'),
+    totalAdditionalPaid: sum('Additional Charge', 'Successful'),
     totalRefunded: refunded,
     pendingPayments: payments.filter((p) => p.paymentStatus === 'Pending').length,
     numberOfTransactions: payments.length,
+    payments,
   };
 };
 

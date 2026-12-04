@@ -16,6 +16,7 @@ import Button from '../components/ui/Button';
 import { EmptyState, Spinner } from '../components/ui/States';
 import { formatMoney } from '../utils/format';
 import { getUser, isSessionExpired } from '../utils/auth';
+import { getVehicleBadgeMeta } from '../utils/statusStyles';
 
 const VehicleCatalog = ({ isPublic = false }) => {
   const navigate = useNavigate();
@@ -84,6 +85,9 @@ const VehicleCatalog = ({ isPublic = false }) => {
     } else {
       fetchVehicles();
     }
+    const handleReload = () => fetchVehicles();
+    window.addEventListener('drivesync:vehicles-updated', handleReload);
+    return () => window.removeEventListener('drivesync:vehicles-updated', handleReload);
   }, []);
 
   useEffect(() => {
@@ -311,7 +315,8 @@ const VehicleCatalog = ({ isPublic = false }) => {
           ) : (
             <div className="grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
               {vehicles.map((vehicle) => {
-                const available = vehicle.isAvailable !== false;
+                const badge = getVehicleBadgeMeta(vehicle);
+                const available = badge.available;
                 return (
                   <Card
                     key={vehicle._id}
@@ -343,11 +348,9 @@ const VehicleCatalog = ({ isPublic = false }) => {
                       </span>
 
                       <span
-                        className={`absolute right-3 top-3 rounded-full px-2.5 py-0.5 text-[11px] font-bold text-white shadow-xs ${
-                          available ? 'bg-emerald-500' : 'bg-amber-500'
-                        }`}
+                        className={`absolute right-3 top-3 rounded-full px-2.5 py-0.5 text-[11px] font-bold shadow-xs ${badge.solidClass}`}
                       >
-                        {available ? 'Available' : 'Currently Rented'}
+                        {badge.label}
                       </span>
                     </div>
 
@@ -397,7 +400,7 @@ const VehicleCatalog = ({ isPublic = false }) => {
                             disabled={!available}
                             onClick={() => handleRentNow(vehicle)}
                           >
-                            {available ? 'Rent Now' : 'Rented'}
+                            {badge.buttonLabel}
                           </Button>
                         </div>
                       </div>

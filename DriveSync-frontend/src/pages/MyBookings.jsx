@@ -1,11 +1,12 @@
 import { useMemo, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
-import { CalendarDays, Car, CreditCard, MapPin, RefreshCw, XCircle } from 'lucide-react';
+import { CalendarDays, Car, CreditCard, MapPin, ReceiptText, RefreshCw, XCircle } from 'lucide-react';
 import PageHeader from '../components/ui/PageHeader';
 import Card from '../components/ui/Card';
 import Button from '../components/ui/Button';
 import StatusBadge from '../components/ui/StatusBadge';
+import BookingBillModal from '../components/BookingBillModal';
 import { EmptyState, Spinner } from '../components/ui/States';
 import useAsync from '../hooks/useAsync';
 import { getBookingsForUser, getCatalogVehicles } from '../api/bookingApi';
@@ -18,6 +19,7 @@ export default function MyBookings() {
   const user = getUser();
   const navigate = useNavigate();
   const [cancellingId, setCancellingId] = useState(null);
+  const [billModal, setBillModal] = useState(null);
 
   const bookingsReq = useAsync(
     () => (user?.id ? getBookingsForUser(user.id) : Promise.resolve({ data: [] })),
@@ -36,6 +38,7 @@ export default function MyBookings() {
     try {
       await apiClient.delete(`/bookings/${bookingId}`);
       toast.success('Booking cancelled.');
+      window.dispatchEvent(new Event('drivesync:vehicles-updated'));
       bookingsReq.reload();
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -87,8 +90,12 @@ export default function MyBookings() {
           {bookings.map((booking) => {
             const vehicle = vehicleById[booking.vehicleId];
             const days = daysBetween(booking.startDate, booking.endDate);
-            const isPending = booking.status === 'Pending';
-            const isConfirmed = booking.status === 'Confirmed';
+            const canPayOrCancel = ['Temporary Booking', 'Booked', 'Pending', 'Confirmed'].includes(booking.status);
+            const isTemp = booking.status === 'Temporary Booking';
+            const isBookedOrConfirmed = ['Booked', 'Confirmed'].includes(booking.status);
+            const isOngoing = booking.status === 'Ongoing';
+            const isCompleted = booking.status === 'Completed';
+            const displayTotal = booking.finalTotalPrice ?? booking.totalPrice;
 
             return (
               <Card key={booking._id} className="p-5 flex flex-col justify-between gap-4 hover:shadow-md transition-shadow">
@@ -122,14 +129,30 @@ export default function MyBookings() {
                     <div className="text-right">
                       <p className="text-ds-muted">Total Amount</p>
                       <p className="text-base font-extrabold text-ds-royal mt-0.5">
-                        {formatMoney(booking.totalPrice)}
+                        {formatMoney(displayTotal)}
                       </p>
+                      {booking.pickupMileage != null && (
+                        <p className="text-[11px] text-ds-muted mt-0.5">
+                          Odometer: {Number(booking.pickupMileage).toLocaleString()} km
+                          {booking.returnMileage != null ? ` → ${Number(booking.returnMileage).toLocaleString()} km` : ''}
+                        </p>
+                      )}
                     </div>
                   </div>
+                  {isTemp && (
+                    <p className="rounded-lg bg-amber-50 px-3 py-1.5 text-[11px] font-medium text-amber-800">
+                      Awaiting admin approval. Vehicle status is currently Temporary Booking.
+                    </p>
+                  )}
+                  {booking.status === 'Rejected' && booking.rejectionReason && (
+                    <p className="rounded-lg bg-rose-50 px-3 py-1.5 text-[11px] font-medium text-rose-700">
+                      Rejection reason: {booking.rejectionReason}
+                    </p>
+                  )}
                 </div>
 
-                <div className="flex items-center justify-end gap-2 border-t border-slate-100 pt-3">
-                  {isPending && (
+                <div className="flex flex-wrap items-center justify-end gap-2 border-t border-slate-100 pt-3">
+                  {canPayOrCancel && (
                     <>
                       <Button
                         variant="ghost"
@@ -154,18 +177,38 @@ export default function MyBookings() {
                       </Button>
                     </>
                   )}
-                  {isConfirmed && (
+                  {isBookedOrConfirmed && (
                     <Link to="/payments/history">
                       <Button variant="secondary" size="sm">
                         View Payment & Receipt
                       </Button>
                     </Link>
                   )}
+                  {(isOngoing || isCompleted) && (
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setBillModal({ booking, mode: isCompleted ? 'return' : 'pickup' })}
+                    >
+                      <ReceiptText className="h-4 w-4" />
+                      {isCompleted ? 'View Final Bill' : 'View Pickup Bill'}
+                    </Button>
+                  )}
                 </div>
               </Card>
             );
           })}
         </div>
+      )}
+
+      {billModal && (
+        <BookingBillModal
+          booking={billModal.booking}
+          vehicle={vehicleById[billModal.booking.vehicleId]}
+          customer={user}
+          mode={billModal.mode}
+          onClose={() => setBillModal(null)}
+        />
       )}
     </div>
   );

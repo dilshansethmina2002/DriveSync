@@ -47,7 +47,7 @@ export default function Checkout() {
   const [lookupId, setLookupId] = useState(admin && !preselectedBookingId ? '' : user?.id);
   const bookingsReq = useAsync(() => (lookupId ? getBookingsForUser(lookupId) : Promise.resolve({ data: [] })), [lookupId]);
   const catalogReq = useAsync(() => getCatalogVehicles(), []);
-  const bookings = (bookingsReq.data?.data || []).filter((b) => !['Cancelled', 'Completed'].includes(b.status));
+  const bookings = (bookingsReq.data?.data || []).filter((b) => !['Cancelled', 'Completed', 'Rejected'].includes(b.status));
   const vehicleById = useMemo(() => Object.fromEntries((catalogReq.data?.data || []).map((v) => [v._id, v])), [catalogReq.data]);
 
   // ---------- Selection ----------

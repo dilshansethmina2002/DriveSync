@@ -11,7 +11,7 @@ export const CURRENCY = import.meta.env.VITE_CURRENCY || 'LKR';
 
 // Same lists as the backend validators (keep them in sync)
 export const PAYMENT_STATUSES = ['Pending', 'Successful', 'Failed', 'Refunded'];
-export const PAYMENT_TYPES = ['Rental Payment', 'Security Deposit'];
+export const PAYMENT_TYPES = ['Rental Payment', 'Security Deposit', 'Additional Charge'];
 export const PAYMENT_METHODS = ['Bank Transfer', 'Cash'];
 
 export const VEHICLE_STATUSES = ['Available', 'Rented', 'Under Maintenance', 'Inactive'];

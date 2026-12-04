@@ -5,6 +5,7 @@ import { toast } from 'react-hot-toast';
 import { ArrowRight, Fuel, Settings2, Users } from 'lucide-react';
 import apiClient from '../api/apiClient';
 import { getUser, isSessionExpired } from '../utils/auth';
+import { getVehicleBadgeMeta } from '../utils/statusStyles';
 
 const FALLBACK_IMAGE =
   'https://images.unsplash.com/photo-1590362891991-f776e747a588?auto=format&fit=crop&w=900&q=85';
@@ -34,7 +35,7 @@ export default function FeaturedVehiclesSection({ onViewDetails, onRentNow }) {
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState('All');
 
-  useEffect(() => {
+  const loadCatalog = () => {
     apiClient
       .get('/catalog')
       .then((res) => {
@@ -50,6 +51,12 @@ export default function FeaturedVehiclesSection({ onViewDetails, onRentNow }) {
         setVehicles([]);
       })
       .finally(() => setLoading(false));
+  };
+
+  useEffect(() => {
+    loadCatalog();
+    window.addEventListener('drivesync:vehicles-updated', loadCatalog);
+    return () => window.removeEventListener('drivesync:vehicles-updated', loadCatalog);
   }, []);
 
   const filteredVehicles = (
@@ -178,7 +185,9 @@ export default function FeaturedVehiclesSection({ onViewDetails, onRentNow }) {
             viewport={{ once: true, amount: 0.15 }}
             className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6"
           >
-            {filteredVehicles.map((vehicle) => (
+            {filteredVehicles.map((vehicle) => {
+              const badge = getVehicleBadgeMeta(vehicle);
+              return (
               <motion.div
                 key={vehicle._id}
                 variants={cardVariants}
@@ -211,7 +220,7 @@ export default function FeaturedVehiclesSection({ onViewDetails, onRentNow }) {
                   />
 
                   {/* Top-Left Availability Badge */}
-                  {vehicle.isAvailable ? (
+                  {badge.available ? (
                     <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur-md px-3 py-1 text-xs font-bold text-emerald-700 shadow-xs">
                       <span className="relative flex h-2 w-2">
                         <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
@@ -220,9 +229,9 @@ export default function FeaturedVehiclesSection({ onViewDetails, onRentNow }) {
                       Available
                     </span>
                   ) : (
-                    <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur-md px-3 py-1 text-xs font-bold text-rose-600 shadow-xs">
-                      <span className="h-2 w-2 rounded-full bg-rose-500" />
-                      Booked
+                    <span className={`absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur-md px-3 py-1 text-xs font-bold shadow-xs ${badge.textClass}`}>
+                      <span className={`h-2 w-2 rounded-full ${badge.dotClass}`} />
+                      {badge.label}
                     </span>
                   )}
 
@@ -284,21 +293,22 @@ export default function FeaturedVehiclesSection({ onViewDetails, onRentNow }) {
                       </button>
                       <button
                         type="button"
-                        disabled={!vehicle.isAvailable}
+                        disabled={!badge.available}
                         onClick={() => handleRentClick(vehicle)}
                         className={`w-full whitespace-nowrap rounded-xl py-2.5 px-3 text-xs font-bold transition-all duration-200 ${
-                          vehicle.isAvailable
+                          badge.available
                             ? 'bg-gradient-to-r from-[#0A1F44] to-[#0D2B5E] text-white shadow-sm hover:from-[#00B4D8] hover:to-[#00E5FF] hover:text-[#0A1F44] hover:shadow-[0_6px_18px_rgba(0,180,216,0.3)] cursor-pointer'
                             : 'bg-slate-200 text-slate-500 opacity-60 cursor-not-allowed'
                         }`}
                       >
-                        {vehicle.isAvailable ? 'Rent Now' : 'Booked'}
+                        {badge.buttonLabel}
                       </button>
                     </div>
                   </div>
                 </div>
               </motion.div>
-            ))}
+              );
+            })}
           </motion.div>
         )}
       </div>

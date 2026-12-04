@@ -10,10 +10,11 @@ const vehicleSchema = new mongoose.Schema({
   isAvailable: { type: Boolean, default: true, index: true },
   status: {
     type: String,
-    enum: ['Available', 'Rented', 'Under Maintenance'],
+    enum: ['Available', 'Temporary Booking', 'Booked', 'Rented', 'Under Maintenance'],
     default: 'Available',
     index: true
   },
+  mileage: { type: Number, default: 0, min: 0 },
   location: { type: String, required: true, trim: true },
   imageUrl: { type: String, default: '' },
   fuelType: { type: String, default: 'Petrol' },

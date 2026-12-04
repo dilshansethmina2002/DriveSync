@@ -12,7 +12,7 @@ import mongoose from 'mongoose';
 
 // Exported so validators and services use the SAME lists (no typos)
 export const PAYMENT_STATUSES = ['Pending', 'Successful', 'Failed', 'Refunded'];
-export const PAYMENT_TYPES = ['Rental Payment', 'Security Deposit'];
+export const PAYMENT_TYPES = ['Rental Payment', 'Security Deposit', 'Additional Charge'];
 export const PAYMENT_METHODS = ['Credit Card', 'Debit Card', 'Cash', 'Bank Transfer', 'Online Wallet'];
 
 const refundSchema = new mongoose.Schema(

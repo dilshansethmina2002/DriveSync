@@ -23,6 +23,7 @@ import {
 import apiClient from '../api/apiClient';
 import BookingModal from '../components/BookingModal';
 import { getUser, isSessionExpired } from '../utils/auth';
+import { getVehicleBadgeMeta } from '../utils/statusStyles';
 
 const FALLBACK_IMAGE =
   'https://images.unsplash.com/photo-1590362891991-f776e747a588?auto=format&fit=crop&w=1000&q=85';
@@ -83,6 +84,8 @@ export default function VehiclesPage() {
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     loadVehicles();
+    window.addEventListener('drivesync:vehicles-updated', loadVehicles);
+    return () => window.removeEventListener('drivesync:vehicles-updated', loadVehicles);
   }, []);
 
   useEffect(() => {
@@ -398,7 +401,8 @@ export default function VehiclesPage() {
           >
             <AnimatePresence mode="popLayout">
               {filteredVehicles.map((vehicle) => {
-                const available = vehicle.isAvailable !== false;
+                const badge = getVehicleBadgeMeta(vehicle);
+                const available = badge.available;
                 return (
                   <motion.div
                     layout
@@ -433,9 +437,9 @@ export default function VehiclesPage() {
                           Available
                         </span>
                       ) : (
-                        <span className="absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur-md px-3 py-1 text-xs font-bold text-rose-600 shadow-xs">
-                          <span className="h-2 w-2 rounded-full bg-rose-500" />
-                          Booked
+                        <span className={`absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur-md px-3 py-1 text-xs font-bold shadow-xs ${badge.textClass}`}>
+                          <span className={`h-2 w-2 rounded-full ${badge.dotClass}`} />
+                          {badge.label}
                         </span>
                       )}
 
@@ -514,7 +518,7 @@ export default function VehiclesPage() {
                                   : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                               }`}
                             >
-                              {available ? 'Rent Now' : 'Booked'}
+                              {badge.buttonLabel}
                             </button>
                           </div>
                         </div>
@@ -614,13 +618,9 @@ export default function VehiclesPage() {
                 </button>
 
                 <span
-                  className={`absolute top-4 left-4 rounded-full px-3.5 py-1 text-xs font-bold shadow ${
-                    detailVehicle.isAvailable !== false
-                      ? 'bg-emerald-500 text-white'
-                      : 'bg-rose-500 text-white'
-                  }`}
+                  className={`absolute top-4 left-4 rounded-full px-3.5 py-1 text-xs font-bold shadow ${getVehicleBadgeMeta(detailVehicle).solidClass}`}
                 >
-                  {detailVehicle.isAvailable !== false ? 'Available' : 'Currently Booked'}
+                  {getVehicleBadgeMeta(detailVehicle).label}
                 </span>
 
                 <span className="absolute bottom-4 right-4 rounded-full bg-[#0A1F44]/85 backdrop-blur-md px-3.5 py-1 text-xs font-bold text-white">
@@ -711,7 +711,7 @@ export default function VehiclesPage() {
                         : 'bg-slate-200 text-slate-400 cursor-not-allowed'
                     }`}
                   >
-                    {detailVehicle.isAvailable !== false ? 'Rent This Vehicle' : 'Currently Booked'}
+                    {detailVehicle.isAvailable !== false ? 'Rent This Vehicle' : getVehicleBadgeMeta(detailVehicle).label}
                   </button>
                 </div>
               </div>

@@ -169,8 +169,11 @@ const BookingModal = ({ vehicle, onClose }) => {
             const booking = res.data?.data;
             setCreatedBooking(booking);
             setIsError(false);
-            setStatusMessage('Reservation confirmed! Proceed to payment to finalize your booking.');
-            toast.success('Booking created!');
+            setStatusMessage(
+                'Temporary Booking created! Once an admin approves it, your vehicle will be marked as Booked.'
+            );
+            toast.success('Temporary booking created — awaiting admin approval!');
+            window.dispatchEvent(new Event('drivesync:vehicles-updated'));
         } catch (error) {
             setIsError(true);
             setStatusMessage(
@@ -421,21 +424,33 @@ const BookingModal = ({ vehicle, onClose }) => {
                             Cancel
                         </Button>
                         {createdBooking ? (
-                            <Button
-                                type="button"
-                                onClick={() => {
-                                    onClose();
-                                    navigate('/payments/checkout', {
-                                        state: {
-                                            bookingId: createdBooking._id,
-                                            vehicleId: vehicle._id,
-                                            totalPrice,
-                                        },
-                                    });
-                                }}
-                            >
-                                Proceed to Payment &rarr;
-                            </Button>
+                            <div className="flex items-center gap-2">
+                                <Button
+                                    type="button"
+                                    variant="secondary"
+                                    onClick={() => {
+                                        onClose();
+                                        navigate('/my-bookings');
+                                    }}
+                                >
+                                    My Bookings
+                                </Button>
+                                <Button
+                                    type="button"
+                                    onClick={() => {
+                                        onClose();
+                                        navigate('/payments/checkout', {
+                                            state: {
+                                                bookingId: createdBooking._id,
+                                                vehicleId: vehicle._id,
+                                                totalPrice,
+                                            },
+                                        });
+                                    }}
+                                >
+                                    Proceed to Payment &rarr;
+                                </Button>
+                            </div>
                         ) : (
                             <Button type="submit" disabled={submitting || totalPrice <= 0}>
                                 {submitting ? 'Confirming...' : 'Confirm Reservation'}
