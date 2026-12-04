@@ -79,10 +79,14 @@ bookingRouter.post('/', verifyToken, async (req, res) => {
       packageName,
       driverRequired,
       notes,
-      totalPrice
+      totalPrice,
+      status: requestedStatus
     } = req.body;
-    // Use authenticated user's ID from JWT payload, fallback to body if provided
-    const userId = req.user?.id || req.user?._id || req.body.userId;
+    // Allow Admin / Staff to create a booking on behalf of a specific customer userId
+    const isStaff = req.user && ['Admin', 'Fleet Manager', 'Service'].includes(req.user.role);
+    const userId = isStaff && req.body.userId
+      ? req.body.userId
+      : (req.user?.id || req.user?._id || req.body.userId);
 
     if (!userId) {
       return res.status(400).json({ success: false, message: 'User ID is required.' });
@@ -152,7 +156,12 @@ bookingRouter.post('/', verifyToken, async (req, res) => {
       });
     }
 
-    // Step 3: Save Reservation as Temporary Booking
+    const initialStatus =
+      isStaff && ['Booked', 'Temporary Booking'].includes(requestedStatus)
+        ? requestedStatus
+        : 'Temporary Booking';
+
+    // Step 3: Save Reservation as Temporary Booking (or Booked when Admin creates walk-in directly)
     const newBooking = new Booking({
       userId,
       vehicleId,
@@ -166,13 +175,16 @@ bookingRouter.post('/', verifyToken, async (req, res) => {
       driverRequired: Boolean(driverRequired),
       notes: notes || '',
       totalPrice: Number(totalPrice) || 0,
-      status: 'Temporary Booking'
+      status: initialStatus
     });
 
     const savedBooking = await newBooking.save();
 
-    // Mark vehicle as Temporary Booking in Catalog Service
-    await syncCatalogVehicle(vehicleId, { status: 'Temporary Booking', isAvailable: false });
+    // Sync vehicle status in Catalog Service ('Temporary Booking' or 'Booked')
+    const vehicleSync = mapBookingStatusToVehicle(initialStatus);
+    if (vehicleSync) {
+      await syncCatalogVehicle(vehicleId, vehicleSync);
+    }
 
     // Step 4: Publish 'booking-created' event to Kafka for Payment Service
     try {

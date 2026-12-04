@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { toast } from 'react-hot-toast';
-import { CalendarCheck, Check, Play, ReceiptText, RefreshCw, Undo2, X } from 'lucide-react';
+import { CalendarCheck, Check, Play, Plus, ReceiptText, RefreshCw, Undo2, X } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
@@ -8,6 +8,7 @@ import StatusBadge from '../../components/ui/StatusBadge';
 import { EmptyState, Spinner } from '../../components/ui/States';
 import HandoverModal from '../../components/admin/HandoverModal';
 import ReturnSettlementModal from '../../components/admin/ReturnSettlementModal';
+import ManualBookingModal from '../../components/admin/ManualBookingModal';
 import BookingBillModal from '../../components/BookingBillModal';
 import apiClient from '../../api/apiClient';
 import { getErrorMessage } from '../../api/httpClient';
@@ -23,6 +24,7 @@ export default function AdminBookings() {
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState(null);
 
+  const [manualOpen, setManualOpen] = useState(false);
   const [handoverBooking, setHandoverBooking] = useState(null);
   const [returnBooking, setReturnBooking] = useState(null);
   const [billModal, setBillModal] = useState(null); // { booking, mode: 'pickup' | 'return' }
@@ -98,10 +100,16 @@ export default function AdminBookings() {
         title="Booking Approvals, Handover & Return Management"
         subtitle="Approve temporary bookings, process customer vehicle handovers with pickup mileage, and issue return settlement bills."
         actions={
-          <Button variant="secondary" size="sm" onClick={loadAll} disabled={loading}>
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
-            Refresh
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button variant="secondary" size="sm" onClick={loadAll} disabled={loading}>
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} />
+              Refresh
+            </Button>
+            <Button size="sm" onClick={() => setManualOpen(true)}>
+              <Plus className="h-4 w-4" />
+              Manual Rent / Walk-in
+            </Button>
+          </div>
         }
       />
 
@@ -268,6 +276,25 @@ export default function AdminBookings() {
             </table>
           </div>
         </Card>
+      )}
+
+      {/* Manual Walk-in Booking Modal */}
+      {manualOpen && (
+        <ManualBookingModal
+          vehicles={vehicles}
+          users={users}
+          onClose={() => setManualOpen(false)}
+          onUserCreated={(createdUser) => {
+            setUsers((prev) => [createdUser, ...prev]);
+          }}
+          onCreated={async ({ booking, startHandover }) => {
+            setManualOpen(false);
+            await loadAll();
+            if (startHandover && booking) {
+              setHandoverBooking(booking);
+            }
+          }}
+        />
       )}
 
       {/* Handover Modal */}

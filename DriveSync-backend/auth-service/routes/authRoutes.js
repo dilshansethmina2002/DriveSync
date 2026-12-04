@@ -8,6 +8,7 @@ import {
     verifyDocumentStatus, 
     getPendingVerifications,
     getAllUsers,
+    createCustomerByAdmin,
     updateUserRole,
     updateUserStatus
 } from '../controllers/authController.js';
@@ -30,6 +31,7 @@ authrouter.post('/upload-license', verifyToken, uploadLicense.single('document')
 authrouter.get('/admin/verifications', verifyToken, requireAdmin, getPendingVerifications);
 authrouter.patch('/admin/users/:id/verify', verifyToken, requireAdmin, verifyDocumentStatus);
 authrouter.get('/admin/users', verifyToken, requireAdmin, getAllUsers);
+authrouter.post('/admin/users', verifyToken, requireAdmin, uploadLicense.single('document'), createCustomerByAdmin);
 authrouter.patch('/admin/users/:id/role', verifyToken, requireAdmin, updateUserRole);
 authrouter.patch('/admin/users/:id/status', verifyToken, requireAdmin, updateUserStatus);
 
