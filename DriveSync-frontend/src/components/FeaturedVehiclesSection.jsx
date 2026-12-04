@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { toast } from 'react-hot-toast';
-import { ArrowRight, Fuel, Settings2, Users } from 'lucide-react';
+import { ArrowRight, Fuel, Settings2, Users, Wrench } from 'lucide-react';
 import apiClient from '../api/apiClient';
 import { getUser, isSessionExpired } from '../utils/auth';
 import { getVehicleBadgeMeta } from '../utils/statusStyles';
@@ -229,8 +229,12 @@ export default function FeaturedVehiclesSection({ onViewDetails, onRentNow }) {
                       Available
                     </span>
                   ) : (
-                    <span className={`absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur-md px-3 py-1 text-xs font-bold shadow-xs ${badge.textClass}`}>
-                      <span className={`h-2 w-2 rounded-full ${badge.dotClass}`} />
+                    <span className={`absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full bg-white/95 backdrop-blur-md px-3 py-1 text-xs font-bold shadow-xs ${badge.textClass}`}>
+                      {badge.isMaintenance ? (
+                        <Wrench className="h-3.5 w-3.5 shrink-0" />
+                      ) : (
+                        <span className={`h-2 w-2 rounded-full ${badge.dotClass}`} />
+                      )}
                       {badge.label}
                     </span>
                   )}
@@ -277,8 +281,8 @@ export default function FeaturedVehiclesSection({ onViewDetails, onRentNow }) {
                         </span>
                         <span className="text-xs text-slate-400"> / day</span>
                       </div>
-                      <span className="text-[11px] font-semibold text-[#00B4D8]">
-                        {vehicle.isAvailable ? 'Instant Book' : 'Unavailable'}
+                      <span className={`text-[11px] font-semibold ${badge.available ? 'text-[#00B4D8]' : badge.textClass}`}>
+                        {badge.available ? 'Instant Book' : badge.label}
                       </span>
                     </div>
 

@@ -72,11 +72,12 @@ export const getVehicleBadgeMeta = (vehicle) => {
     case 'Under Maintenance':
       return {
         label: 'Under Maintenance',
-        buttonLabel: 'Maintenance',
+        buttonLabel: 'Under Maintenance',
         available: false,
-        textClass: 'text-slate-600',
-        dotClass: 'bg-slate-500',
-        solidClass: 'bg-slate-600 text-white',
+        isMaintenance: true,
+        textClass: 'text-rose-700',
+        dotClass: 'bg-rose-500',
+        solidClass: 'bg-rose-600 text-white',
       };
     default:
       return {

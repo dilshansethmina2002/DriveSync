@@ -88,9 +88,16 @@ catalogRouter.post('/', verifyToken, async (req, res) => {
 // PROTECTED: Update vehicle details
 catalogRouter.put('/:id', verifyToken, async (req, res) => {
   try {
+    const updatePayload = { ...req.body };
+    if (updatePayload.status) {
+      updatePayload.isAvailable = updatePayload.status === 'Available';
+    } else if (typeof updatePayload.isAvailable === 'boolean') {
+      updatePayload.status = updatePayload.isAvailable ? 'Available' : 'Under Maintenance';
+    }
+
     const updatedVehicle = await Vehicle.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      updatePayload,
       { new: true, runValidators: true }
     );
 

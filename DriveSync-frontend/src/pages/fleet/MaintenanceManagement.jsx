@@ -94,6 +94,7 @@ export default function MaintenanceManagement() {
       });
       toast.success(res.message || 'Maintenance recorded');
       setAddOpen(false);
+      window.dispatchEvent(new Event('drivesync:vehicles-updated'));
       reload();
       vehiclesReq.reload();
     } catch (err) {
@@ -142,6 +143,7 @@ export default function MaintenanceManagement() {
       toast.success(res.message || 'Maintenance completed', { duration: 5000 });
       setConfirmDone(false);
       setCompleting(null);
+      window.dispatchEvent(new Event('drivesync:vehicles-updated'));
       reload();
       vehiclesReq.reload();
     } catch (err) {

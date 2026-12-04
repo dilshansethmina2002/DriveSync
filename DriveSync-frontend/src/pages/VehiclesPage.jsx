@@ -18,6 +18,7 @@ import {
   Snowflake,
   Star,
   Users,
+  Wrench,
   X,
 } from 'lucide-react';
 import apiClient from '../api/apiClient';
@@ -437,8 +438,12 @@ export default function VehiclesPage() {
                           Available
                         </span>
                       ) : (
-                        <span className={`absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-full bg-white/90 backdrop-blur-md px-3 py-1 text-xs font-bold shadow-xs ${badge.textClass}`}>
-                          <span className={`h-2 w-2 rounded-full ${badge.dotClass}`} />
+                        <span className={`absolute top-3.5 left-3.5 inline-flex items-center gap-1.5 rounded-full bg-white/95 backdrop-blur-md px-3 py-1 text-xs font-bold shadow-xs ${badge.textClass}`}>
+                          {badge.isMaintenance ? (
+                            <Wrench className="h-3.5 w-3.5 shrink-0" />
+                          ) : (
+                            <span className={`h-2 w-2 rounded-full ${badge.dotClass}`} />
+                          )}
                           {badge.label}
                         </span>
                       )}

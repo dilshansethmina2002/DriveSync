@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
-import { Car, Fuel, Gauge, MapPin, RefreshCw, Search, Users } from 'lucide-react';
+import { Car, Fuel, Gauge, MapPin, RefreshCw, Search, Users, Wrench } from 'lucide-react';
 import apiClient from '../api/apiClient';
 import BookingModal from '../components/BookingModal';
 import VehicleDetailModal from '../components/VehicleDetailModal';
@@ -348,8 +348,9 @@ const VehicleCatalog = ({ isPublic = false }) => {
                       </span>
 
                       <span
-                        className={`absolute right-3 top-3 rounded-full px-2.5 py-0.5 text-[11px] font-bold shadow-xs ${badge.solidClass}`}
+                        className={`absolute right-3 top-3 inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-bold shadow-xs ${badge.solidClass}`}
                       >
+                        {badge.isMaintenance && <Wrench className="h-3 w-3 shrink-0" />}
                         {badge.label}
                       </span>
                     </div>

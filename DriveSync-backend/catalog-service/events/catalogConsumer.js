@@ -9,9 +9,10 @@ export const startCatalogConsumer = async () => {
       const { vehicleId, status } = JSON.parse(message.value.toString());
 
       if (topic === 'vehicle-status-updated') {
-        const isAvailable = status === 'Available';
-        await Vehicle.findByIdAndUpdate(vehicleId, { isAvailable });
-        console.log(`[Kafka] Vehicle ${vehicleId} availability set to: ${isAvailable}`);
+        const mappedStatus = status === 'Inactive' ? 'Under Maintenance' : status;
+        const isAvailable = mappedStatus === 'Available';
+        await Vehicle.findByIdAndUpdate(vehicleId, { isAvailable, status: mappedStatus });
+        console.log(`[Kafka] Vehicle ${vehicleId} status set to: ${mappedStatus} (available: ${isAvailable})`);
       }
     },
   });
