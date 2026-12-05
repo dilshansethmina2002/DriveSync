@@ -43,11 +43,16 @@ export const startFleetConsumer = async () => {
           }
         }
 
-        // 2. Schedule post-trip inspection when a rental finishes
+        // 2. Schedule post-trip inspection when a rental finishes (only if REST return did not already handle it)
         if (topic === 'booking-completed') {
           const fleetVehicle = await Vehicle.findOne({ vehicleId: data.vehicleId });
           if (!fleetVehicle) {
             console.warn(`[Kafka] Fleet vehicle ${data.vehicleId} not found for booking-completed`);
+            return;
+          }
+
+          if (fleetVehicle.lastReturn?.bookingId === String(data.bookingId)) {
+            console.log(`[Kafka] Booking ${data.bookingId} return already processed via REST; skipping duplicate inspection.`);
             return;
           }
 

@@ -9,8 +9,14 @@ export const startBookingConsumer = async () => {
       const data = JSON.parse(message.value.toString());
 
       if (topic === 'payment-completed') {
-        await Booking.findByIdAndUpdate(data.bookingId, { status: 'Confirmed' });
-        console.log(`[Kafka] Booking ${data.bookingId} confirmed!`);
+        const updated = await Booking.findOneAndUpdate(
+          { _id: data.bookingId, status: 'Pending' },
+          { status: 'Booked' },
+          { new: true }
+        );
+        if (updated) {
+          console.log(`[Kafka] Legacy Pending booking ${data.bookingId} moved to Booked!`);
+        }
       }
     },
   });
