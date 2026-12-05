@@ -1,0 +1,57 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "services": {
+    "api-gateway": {
+      "root": "DriveSync-backend/api-gateway",
+      "framework": "express",
+      "bindings": [
+        { "type": "service", "service": "auth-service", "format": "url", "env": "AUTH_SERVICE_URL" },
+        { "type": "service", "service": "booking-services", "format": "url", "env": "BOOKING_SERVICE_URL" },
+        { "type": "service", "service": "catalog-service", "format": "url", "env": "CATALOG_SERVICE_URL" },
+        { "type": "service", "service": "fleet-service", "format": "url", "env": "FLEET_SERVICE_URL" },
+        { "type": "service", "service": "payment-service", "format": "url", "env": "PAYMENT_SERVICE_URL" }
+      ]
+    },
+    "auth-service": {
+      "root": "DriveSync-backend/auth-service",
+      "framework": "express"
+    },
+    "booking-services": {
+      "root": "DriveSync-backend/booking-services",
+      "framework": "express",
+      "bindings": [
+        { "type": "service", "service": "fleet-service", "format": "url", "env": "FLEET_SERVICE_URL" },
+        { "type": "service", "service": "payment-service", "format": "url", "env": "PAYMENT_SERVICE_URL" }
+      ]
+    },
+    "catalog-service": {
+      "root": "DriveSync-backend/catalog-service",
+      "framework": "express",
+      "bindings": [
+        { "type": "service", "service": "fleet-service", "format": "url", "env": "FLEET_SERVICE_URL" }
+      ]
+    },
+    "fleet-service": {
+      "root": "DriveSync-backend/fleet-service",
+      "framework": "express"
+    },
+    "payment-service": {
+      "root": "DriveSync-backend/payment-service",
+      "framework": "express"
+    },
+    "drivesync-frontend": {
+      "root": "DriveSync-frontend",
+      "framework": "vite"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/(.*)",
+      "destination": { "service": "api-gateway" }
+    },
+    {
+      "source": "/(.*)",
+      "destination": { "service": "drivesync-frontend" }
+    }
+  ]
+}
