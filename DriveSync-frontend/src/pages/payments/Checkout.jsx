@@ -11,7 +11,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { toast } from 'react-hot-toast';
 import {
-  Banknote, CalendarRange, Car, CheckCircle2, CreditCard, Landmark, Lock, PencilLine, ReceiptText, RefreshCw, ShieldCheck, Smartphone, Wallet, XCircle, Clock3, Search,
+  Banknote, CalendarRange, Car, CheckCircle2, CreditCard, Landmark, Lock, PencilLine, ReceiptText, RefreshCw, ShieldCheck, XCircle, Clock3, Search,
 } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Card from '../../components/ui/Card';
@@ -30,10 +30,7 @@ import { formatMoney, formatDate, shortId, daysBetween, todayInput } from '../..
 import { isMongoId, isMoney, validate, required } from '../../utils/validators';
 
 const METHODS = [
-  { value: 'Credit Card', icon: CreditCard, note: 'Visa / Mastercard (simulated)' },
-  { value: 'Debit Card', icon: Wallet, note: 'Instant debit (simulated)' },
-  { value: 'Online Wallet', icon: Smartphone, note: 'eZ Cash, Genie… (simulated)' },
-  { value: 'Bank Transfer', icon: Landmark, note: 'Direct transfer (simulated)' },
+  { value: 'Bank Transfer', icon: Landmark, note: 'Direct bank transfer' },
   { value: 'Cash', icon: Banknote, note: 'Pay at counter: stays Pending' },
 ];
 
@@ -46,11 +43,11 @@ export default function Checkout() {
   const preselectedBookingId = location.state?.bookingId;
 
   // ---------- Bookings (from Booking Service) ----------
-  const [customerId, setCustomerId] = useState(admin ? '' : user?.id);
-  const [lookupId, setLookupId] = useState(admin ? '' : user?.id);
+  const [customerId, setCustomerId] = useState(admin && !preselectedBookingId ? '' : user?.id);
+  const [lookupId, setLookupId] = useState(admin && !preselectedBookingId ? '' : user?.id);
   const bookingsReq = useAsync(() => (lookupId ? getBookingsForUser(lookupId) : Promise.resolve({ data: [] })), [lookupId]);
   const catalogReq = useAsync(() => getCatalogVehicles(), []);
-  const bookings = (bookingsReq.data?.data || []).filter((b) => !['Cancelled', 'Completed'].includes(b.status));
+  const bookings = (bookingsReq.data?.data || []).filter((b) => !['Cancelled', 'Completed', 'Rejected'].includes(b.status));
   const vehicleById = useMemo(() => Object.fromEntries((catalogReq.data?.data || []).map((v) => [v._id, v])), [catalogReq.data]);
 
   // ---------- Selection ----------
@@ -70,7 +67,7 @@ export default function Checkout() {
   const [errors, setErrors] = useState({});
 
   // ---------- Payment options ----------
-  const [method, setMethod] = useState('Credit Card');
+  const [method, setMethod] = useState('Bank Transfer');
   const [includeDeposit, setIncludeDeposit] = useState(true);
   const [simulateFailure, setSimulateFailure] = useState(false);
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -382,8 +379,8 @@ export default function Checkout() {
           </Card>
 
           {/* ---------- Step 2: method ---------- */}
-          <Card title="2. Payment method" subtitle="This is a simulated gateway: no card details are collected or stored" icon={CreditCard}>
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3" role="radiogroup" aria-label="Payment method">
+          <Card title="2. Payment method" subtitle="Choose Bank Transfer or Cash at counter" icon={CreditCard}>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2" role="radiogroup" aria-label="Payment method">
               {METHODS.map(({ value, icon: Icon, note }) => {
                 const active = method === value;
                 return (

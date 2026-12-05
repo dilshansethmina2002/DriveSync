@@ -11,10 +11,12 @@ import { startFleetConsumer } from './src/events/fleetConsumer.js';
 const startServer = async () => {
   await connectDB(config.mongoUri); // connect to drivesync_fleet_db before accepting requests
 
-  // Connect to Kafka (falls back gracefully to REST-only mode if broker is down)
+  // Connect to Kafka (falls back gracefully to REST-only mode if broker is down or disabled)
   try {
-    await connectKafka();
-    await startFleetConsumer();
+    const kafkaConnected = await connectKafka();
+    if (kafkaConnected) {
+      await startFleetConsumer();
+    }
   } catch (err) {
     console.warn('Kafka connection warning (running in REST-only mode):', err.message);
   }

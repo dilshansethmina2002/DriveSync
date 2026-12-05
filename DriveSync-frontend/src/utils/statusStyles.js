@@ -30,8 +30,65 @@ export const STATUS_STYLES = {
   Poor: RED,
   Damaged: RED,
   // Bookings (Member 2)
+  'Temporary Booking': ORANGE,
+  Booked: GREEN,
   Confirmed: GREEN,
+  Ongoing: BLUE,
+  Rejected: RED,
   Cancelled: GREY,
+};
+
+/** Consistent badge label and colors for catalog vehicle availability statuses */
+export const getVehicleBadgeMeta = (vehicle) => {
+  const status = vehicle?.isAvailable === false ? (vehicle?.status || 'Booked') : 'Available';
+  switch (status) {
+    case 'Temporary Booking':
+      return {
+        label: 'Temporary Booking',
+        buttonLabel: 'Pending Approval',
+        available: false,
+        textClass: 'text-amber-700',
+        dotClass: 'bg-amber-500',
+        solidClass: 'bg-amber-500 text-white',
+      };
+    case 'Booked':
+      return {
+        label: 'Booked',
+        buttonLabel: 'Booked',
+        available: false,
+        textClass: 'text-rose-600',
+        dotClass: 'bg-rose-500',
+        solidClass: 'bg-rose-500 text-white',
+      };
+    case 'Rented':
+      return {
+        label: 'Currently Rented',
+        buttonLabel: 'Rented',
+        available: false,
+        textClass: 'text-ds-royal',
+        dotClass: 'bg-ds-royal',
+        solidClass: 'bg-ds-royal text-white',
+      };
+    case 'Under Maintenance':
+      return {
+        label: 'Under Maintenance',
+        buttonLabel: 'Under Maintenance',
+        available: false,
+        isMaintenance: true,
+        textClass: 'text-rose-700',
+        dotClass: 'bg-rose-500',
+        solidClass: 'bg-rose-600 text-white',
+      };
+    default:
+      return {
+        label: 'Available',
+        buttonLabel: 'Rent Now',
+        available: true,
+        textClass: 'text-emerald-700',
+        dotClass: 'bg-emerald-500',
+        solidClass: 'bg-emerald-500 text-white',
+      };
+  }
 };
 
 export const DOT_STYLES = {

@@ -41,8 +41,10 @@ mongoose.connect(MONGO_URI)
   .then(async () => {
     console.log('Booking DB Connected');
     try {
-      await connectKafka();
-      await startBookingConsumer();
+      const kafkaConnected = await connectKafka();
+      if (kafkaConnected) {
+        await startBookingConsumer();
+      }
     } catch (err) {
       console.warn('Kafka connection warning (running in REST-only mode):', err.message);
     }

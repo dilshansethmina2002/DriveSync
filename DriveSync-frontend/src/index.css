@@ -90,6 +90,25 @@
   animation: bookOpenRight 0.95s cubic-bezier(0.22, 1, 0.36, 1) forwards;
 }
 
+/* Sleek dark-matched custom scrollbar for Sidebar */
+.ds-sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 255, 255, 0.22) transparent;
+}
+.ds-sidebar-scroll::-webkit-scrollbar {
+  width: 5px;
+}
+.ds-sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+.ds-sidebar-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 9999px;
+}
+.ds-sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: rgba(0, 229, 255, 0.55);
+}
+
 /* Print: only the receipt is printed (see PaymentReceipt.jsx) */
 @media print {
   @page { margin: 12mm; }

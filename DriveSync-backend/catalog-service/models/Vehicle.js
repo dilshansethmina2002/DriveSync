@@ -10,10 +10,11 @@ const vehicleSchema = new mongoose.Schema({
   isAvailable: { type: Boolean, default: true, index: true },
   status: {
     type: String,
-    enum: ['Available', 'Rented', 'Under Maintenance'],
+    enum: ['Available', 'Temporary Booking', 'Booked', 'Rented', 'Under Maintenance'],
     default: 'Available',
     index: true
   },
+  mileage: { type: Number, default: 0, min: 0 },
   location: { type: String, required: true, trim: true },
   imageUrl: { type: String, default: '' },
   fuelType: { type: String, default: 'Petrol' },
@@ -22,6 +23,7 @@ const vehicleSchema = new mongoose.Schema({
   luggageCapacity: { type: String, default: '2 Large Bags' },
   hasAC: { type: Boolean, default: true },
   mileageLimit: { type: String, default: '150 km / day' },
+  rating: { type: Number, default: 4.8, min: 1, max: 5 },
   extraFeatures: { type: [String], default: [] }
 }, { timestamps: true });
 

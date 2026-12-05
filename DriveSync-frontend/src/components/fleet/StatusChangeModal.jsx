@@ -37,6 +37,7 @@ export default function StatusChangeModal({ vehicle, onClose, onSaved, presetSta
     try {
       const res = await changeVehicleStatus(vehicle.vehicleId, status, reason.trim());
       toast.success(res.message || `Status changed to ${status}`);
+      window.dispatchEvent(new Event('drivesync:vehicles-updated'));
       onSaved(res.data);
       onClose();
     } catch (err) {

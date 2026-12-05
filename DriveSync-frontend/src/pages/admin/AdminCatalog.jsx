@@ -1,9 +1,10 @@
 import { useState, useEffect } from 'react';
 import { toast } from 'react-hot-toast';
-import { Car, Edit2, Plus, RefreshCw, Trash2, X } from 'lucide-react';
+import { Car, CheckCircle2, Edit2, Plus, RefreshCw, Trash2, Wrench, X } from 'lucide-react';
 import PageHeader from '../../components/ui/PageHeader';
 import Card from '../../components/ui/Card';
 import Button from '../../components/ui/Button';
+import StatusBadge from '../../components/ui/StatusBadge';
 import { EmptyState, Spinner } from '../../components/ui/States';
 import apiClient from '../../api/apiClient';
 import { getErrorMessage } from '../../api/httpClient';
@@ -23,6 +24,8 @@ const EMPTY_FORM = {
   mileageLimit: '150 km / day',
   hasAC: true,
   imageUrl: '',
+  mileage: 0,
+  status: 'Available',
   isAvailable: true,
 };
 
@@ -72,31 +75,54 @@ export default function AdminCatalog() {
       mileageLimit: v.mileageLimit || '150 km / day',
       hasAC: v.hasAC !== false,
       imageUrl: v.imageUrl || '',
+      mileage: v.mileage ?? 0,
+      status: v.isAvailable !== false ? 'Available' : (v.status || 'Under Maintenance'),
       isAvailable: v.isAvailable !== false,
     });
     setModalOpen(true);
+  };
+
+  const syncFleetStatusBestEffort = async (vehicleId, nextStatus, reason) => {
+    try {
+      if (nextStatus === 'Under Maintenance') {
+        await apiClient.patch(`/fleet/vehicles/${vehicleId}/under-maintenance`, { reason });
+      } else if (nextStatus === 'Available') {
+        await apiClient.patch(`/fleet/vehicles/${vehicleId}/available`, { reason });
+      }
+    } catch {
+      // Best-effort sync; vehicle may not be registered in Fleet DB
+    }
   };
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setSaving(true);
     try {
+      const targetStatus = form.status || (form.isAvailable ? 'Available' : 'Under Maintenance');
       const payload = {
         ...form,
         year: Number(form.year),
         dailyRate: Number(form.dailyRate),
         seats: Number(form.seats),
-        status: form.isAvailable ? 'Available' : 'Under Maintenance',
+        mileage: Number(form.mileage) || 0,
+        status: targetStatus,
+        isAvailable: targetStatus === 'Available',
       };
 
       if (editingId) {
         await apiClient.put(`/catalog/${editingId}`, payload);
+        await syncFleetStatusBestEffort(
+          editingId,
+          targetStatus,
+          `Catalog updated to ${targetStatus}`
+        );
         toast.success('Vehicle updated successfully!');
       } else {
         await apiClient.post('/catalog', payload);
         toast.success('New vehicle added to catalog!');
       }
       setModalOpen(false);
+      window.dispatchEvent(new Event('drivesync:vehicles-updated'));
       await loadVehicles();
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -105,14 +131,26 @@ export default function AdminCatalog() {
     }
   };
 
-  const handleToggleStatus = async (v) => {
+  const handleSetMaintenanceStatus = async (v, nextStatus) => {
+    const isAvailable = nextStatus === 'Available';
     try {
-      const nextAvailable = !v.isAvailable;
       await apiClient.patch(`/catalog/${v._id}/availability`, {
-        isAvailable: nextAvailable,
-        status: nextAvailable ? 'Available' : 'Under Maintenance',
+        isAvailable,
+        status: nextStatus,
       });
-      toast.success(`${v.brand} ${v.model} marked ${nextAvailable ? 'Available' : 'Unavailable'}`);
+      await syncFleetStatusBestEffort(
+        v._id,
+        nextStatus,
+        nextStatus === 'Under Maintenance'
+          ? 'Marked under maintenance from Catalog Admin'
+          : 'Maintenance finished — marked Available'
+      );
+      toast.success(
+        nextStatus === 'Under Maintenance'
+          ? `${v.brand} ${v.model} marked Under Maintenance`
+          : `${v.brand} ${v.model} is now Available`
+      );
+      window.dispatchEvent(new Event('drivesync:vehicles-updated'));
       await loadVehicles();
     } catch (error) {
       toast.error(getErrorMessage(error));
@@ -177,13 +215,19 @@ export default function AdminCatalog() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {vehicles.map((v) => (
+                {vehicles.map((v) => {
+                  const displayStatus = v.isAvailable ? 'Available' : v.status || 'Under Maintenance';
+                  const isMaintenance = displayStatus === 'Under Maintenance';
+                  return (
                   <tr key={v._id} className="hover:bg-slate-50/70">
                     <td className="px-5 py-3.5">
                       <p className="font-bold text-ds-ink">
                         {v.brand} {v.model}
                       </p>
-                      <p className="text-xs text-ds-muted">{v.year}</p>
+                      <p className="text-xs text-ds-muted">
+                        {v.year}
+                        {v.mileage ? ` • ${Number(v.mileage).toLocaleString()} km` : ''}
+                      </p>
                     </td>
                     <td className="px-5 py-3.5 text-xs text-ds-muted">
                       <span className="font-semibold text-ds-ink">{v.category}</span> &bull; {v.transmission || 'Automatic'} &bull;{' '}
@@ -192,19 +236,31 @@ export default function AdminCatalog() {
                     <td className="px-5 py-3.5 text-xs font-medium text-ds-ink">{v.location}</td>
                     <td className="px-5 py-3.5 font-bold text-ds-royal">{formatMoney(v.dailyRate)}</td>
                     <td className="px-5 py-3.5">
-                      <button
-                        onClick={() => handleToggleStatus(v)}
-                        className={`rounded-full px-3 py-1 text-xs font-bold cursor-pointer transition ${
-                          v.isAvailable
-                            ? 'bg-emerald-50 text-emerald-700 hover:bg-emerald-100'
-                            : 'bg-amber-50 text-amber-700 hover:bg-amber-100'
-                        }`}
-                      >
-                        {v.isAvailable ? 'Available' : v.status || 'Unavailable'}
-                      </button>
+                      <StatusBadge status={displayStatus} />
                     </td>
                     <td className="px-5 py-3.5 text-right">
                       <div className="inline-flex items-center gap-1.5">
+                        {isMaintenance ? (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => handleSetMaintenanceStatus(v, 'Available')}
+                            className="text-emerald-700 border-emerald-200 hover:bg-emerald-50"
+                            title="Mark maintenance completed and make Available"
+                          >
+                            <CheckCircle2 className="h-3.5 w-3.5" /> Set Available
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            onClick={() => handleSetMaintenanceStatus(v, 'Under Maintenance')}
+                            className="text-rose-700 border-rose-200 hover:bg-rose-50"
+                            title="Put vehicle Under Maintenance"
+                          >
+                            <Wrench className="h-3.5 w-3.5" /> Maintenance
+                          </Button>
+                        )}
                         <Button variant="ghost" size="sm" onClick={() => openEdit(v)}>
                           <Edit2 className="h-4 w-4" />
                         </Button>
@@ -219,7 +275,8 @@ export default function AdminCatalog() {
                       </div>
                     </td>
                   </tr>
-                ))}
+                  );
+                })}
               </tbody>
             </table>
           </div>
@@ -350,6 +407,40 @@ export default function AdminCatalog() {
                 </div>
               </div>
 
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-ds-ink">Vehicle Status</label>
+                  <select
+                    value={form.status}
+                    onChange={(e) =>
+                      setForm({
+                        ...form,
+                        status: e.target.value,
+                        isAvailable: e.target.value === 'Available',
+                      })
+                    }
+                    className="w-full rounded-xl bg-ds-surface px-3 py-2 text-sm font-semibold outline-none focus:ring-2 focus:ring-ds-royal"
+                  >
+                    <option value="Available">Available</option>
+                    <option value="Under Maintenance">Under Maintenance</option>
+                    <option value="Temporary Booking">Temporary Booking</option>
+                    <option value="Booked">Booked</option>
+                    <option value="Rented">Rented</option>
+                  </select>
+                </div>
+                <div>
+                  <label className="mb-1 block text-xs font-semibold text-ds-ink">Current Odometer (km)</label>
+                  <input
+                    type="number"
+                    min="0"
+                    value={form.mileage}
+                    onChange={(e) => setForm({ ...form, mileage: e.target.value })}
+                    placeholder="0"
+                    className="w-full rounded-xl bg-ds-surface px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-ds-royal"
+                  />
+                </div>
+              </div>
+
               <div>
                 <label className="mb-1 block text-xs font-semibold text-ds-ink">Image URL (Optional)</label>
                 <input
@@ -369,15 +460,6 @@ export default function AdminCatalog() {
                     className="h-4 w-4 rounded text-ds-royal"
                   />
                   Air Conditioned (AC)
-                </label>
-                <label className="flex items-center gap-2 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={form.isAvailable}
-                    onChange={(e) => setForm({ ...form, isAvailable: e.target.checked })}
-                    className="h-4 w-4 rounded text-ds-royal"
-                  />
-                  Available for Rent
                 </label>
               </div>
 

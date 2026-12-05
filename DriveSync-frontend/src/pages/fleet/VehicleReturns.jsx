@@ -100,6 +100,7 @@ export default function VehicleReturns() {
         ...(form.damageNotes.trim() && { damageNotes: form.damageNotes.trim() }),
       });
       toast.success(res.message || 'Return processed', { duration: 5000 });
+      window.dispatchEvent(new Event('drivesync:vehicles-updated'));
       setResult(res.data);
       setConfirming(false);
       setVehicle(null);

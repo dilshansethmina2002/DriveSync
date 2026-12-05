@@ -43,8 +43,10 @@ mongoose.connect(MONGO_URI)
   .then(async () => {
     console.log('Catalog & Inventory DB Connected');
     try {
-      await connectKafka();
-      await startCatalogConsumer();
+      const kafkaConnected = await connectKafka();
+      if (kafkaConnected) {
+        await startCatalogConsumer();
+      }
     } catch (err) {
       console.warn('Kafka connection warning (running in REST-only mode):', err.message);
     }

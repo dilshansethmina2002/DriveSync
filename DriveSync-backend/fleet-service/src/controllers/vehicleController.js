@@ -4,6 +4,7 @@
 import { matchedData } from 'express-validator';
 import * as fleetService from '../services/fleetService.js';
 import { producer } from '../config/kafka.js';
+import { syncVehicleToCatalog } from '../utils/catalogSync.js';
 
 const publishVehicleStatusUpdated = async (vehicleId, status) => {
   try {
@@ -57,6 +58,9 @@ export const getAvailability = async (req, res) => {
 export const updateVehicle = async (req, res) => {
   const data = matchedData(req, { locations: ['body'] });
   const vehicle = await fleetService.updateVehicleDetails(req.params.vehicleId, data);
+  if (data.mileage !== undefined) {
+    await syncVehicleToCatalog(vehicle.vehicleId, vehicle.currentStatus, vehicle.mileage);
+  }
   res.status(200).json({ success: true, message: 'Vehicle details updated', data: vehicle });
 };
 
@@ -65,6 +69,7 @@ export const changeStatus = async (req, res) => {
   const { status, reason } = matchedData(req, { locations: ['body'] });
   const vehicle = await fleetService.changeStatus(req.params.vehicleId, status, reason, req.user);
   await publishVehicleStatusUpdated(vehicle.vehicleId, vehicle.currentStatus);
+  await syncVehicleToCatalog(vehicle.vehicleId, vehicle.currentStatus, vehicle.mileage);
   res.status(200).json({ success: true, message: `Vehicle status changed to ${vehicle.currentStatus}`, data: vehicle });
 };
 
@@ -73,6 +78,7 @@ export const markUnderMaintenance = async (req, res) => {
   const { reason } = matchedData(req, { locations: ['body'] });
   const vehicle = await fleetService.changeStatus(req.params.vehicleId, 'Under Maintenance', reason, req.user);
   await publishVehicleStatusUpdated(vehicle.vehicleId, vehicle.currentStatus);
+  await syncVehicleToCatalog(vehicle.vehicleId, vehicle.currentStatus, vehicle.mileage);
   res.status(200).json({ success: true, message: 'Vehicle marked as Under Maintenance', data: vehicle });
 };
 
@@ -81,6 +87,7 @@ export const markAvailable = async (req, res) => {
   const { reason } = matchedData(req, { locations: ['body'] });
   const vehicle = await fleetService.changeStatus(req.params.vehicleId, 'Available', reason, req.user);
   await publishVehicleStatusUpdated(vehicle.vehicleId, vehicle.currentStatus);
+  await syncVehicleToCatalog(vehicle.vehicleId, vehicle.currentStatus, vehicle.mileage);
   res.status(200).json({ success: true, message: 'Vehicle marked as Available', data: vehicle });
 };
 
@@ -89,6 +96,7 @@ export const returnVehicle = async (req, res) => {
   const data = matchedData(req, { locations: ['body'] });
   const { vehicle, maintenanceRecord } = await fleetService.processReturn(req.params.vehicleId, data, req.user);
   await publishVehicleStatusUpdated(vehicle.vehicleId, vehicle.currentStatus);
+  await syncVehicleToCatalog(vehicle.vehicleId, vehicle.currentStatus, vehicle.mileage);
   res.status(200).json({
     success: true,
     message: maintenanceRecord

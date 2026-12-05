@@ -49,8 +49,10 @@ catalogRouter.get('/:id/availability', async (req, res) => {
       success: true,
       vehicleId: vehicle._id,
       available: vehicle.isAvailable,
+      status: vehicle.status,
+      mileage: vehicle.mileage || 0,
       dailyRate: vehicle.dailyRate,
-      message: vehicle.isAvailable ? 'Vehicle is available' : 'Vehicle is currently unavailable'
+      message: vehicle.isAvailable ? 'Vehicle is available' : `Vehicle is currently ${vehicle.status || 'unavailable'}`
     });
   } catch (error) {
     res.status(400).json({ success: false, message: 'Invalid vehicle ID' });
@@ -86,9 +88,16 @@ catalogRouter.post('/', verifyToken, async (req, res) => {
 // PROTECTED: Update vehicle details
 catalogRouter.put('/:id', verifyToken, async (req, res) => {
   try {
+    const updatePayload = { ...req.body };
+    if (updatePayload.status) {
+      updatePayload.isAvailable = updatePayload.status === 'Available';
+    } else if (typeof updatePayload.isAvailable === 'boolean') {
+      updatePayload.status = updatePayload.isAvailable ? 'Available' : 'Under Maintenance';
+    }
+
     const updatedVehicle = await Vehicle.findByIdAndUpdate(
       req.params.id,
-      req.body,
+      updatePayload,
       { new: true, runValidators: true }
     );
 
@@ -102,10 +111,10 @@ catalogRouter.put('/:id', verifyToken, async (req, res) => {
   }
 });
 
-// PROTECTED: Update vehicle availability status
+// PROTECTED: Update vehicle availability status (and optional mileage)
 catalogRouter.patch('/:id/availability', verifyToken, async (req, res) => {
   try {
-    const { isAvailable, status } = req.body;
+    const { isAvailable, status, mileage } = req.body;
     const updateData = {};
     if (typeof isAvailable === 'boolean') {
       updateData.isAvailable = isAvailable;
@@ -114,6 +123,9 @@ catalogRouter.patch('/:id/availability', verifyToken, async (req, res) => {
     if (status) {
       updateData.status = status;
       updateData.isAvailable = status === 'Available';
+    }
+    if (mileage !== undefined && !Number.isNaN(Number(mileage))) {
+      updateData.mileage = Number(mileage);
     }
 
     const updatedVehicle = await Vehicle.findByIdAndUpdate(

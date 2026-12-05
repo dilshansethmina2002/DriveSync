@@ -18,152 +18,47 @@ import {
 import apiClient from '../api/apiClient';
 import { getUser, isSessionExpired } from '../utils/auth';
 
-const CURATED_PACKAGES = [
-  {
-    _id: 'pkg-weekend',
-    name: 'Weekend Getaway',
-    category: 'Weekend',
-    tag: 'Self-Drive',
-    price: 29500,
-    unit: '/ 2 days',
-    discountPercent: 15,
-    includedMileage: '400 km included',
-    description: 'Perfect for quick coastal or hill-country escapes from Friday evening to Sunday night.',
-    featured: false,
-    icon: Sun,
-    perks: [
-      '400 km mileage included',
-      'Choice of Sedan or Compact SUV',
-      'Full comprehensive insurance',
-      '24/7 roadside assistance',
-    ],
-  },
-  {
-    _id: 'pkg-weekly',
-    name: 'Executive Weekly',
-    category: 'Weekly',
-    tag: 'Self-Drive / Chauffeur',
-    price: 85000,
-    unit: '/ week',
-    discountPercent: 20,
-    includedMileage: '1,200 km included',
-    description: 'Our best-selling all-inclusive weekly plan for executives, families, and island tours.',
-    featured: true,
-    icon: Briefcase,
-    perks: [
-      '1,200 km mileage included',
-      'Luxury Sedan or Executive SUV',
-      'Free doorstep delivery & pickup',
-      'Zero security deposit for verified users',
-      'Priority 24/7 concierge support',
-    ],
-  },
-  {
-    _id: 'pkg-airport',
-    name: 'BIA Airport Transfer',
-    category: 'Airport Transfer',
-    tag: 'With Chauffeur',
-    price: 12000,
-    unit: '/ trip',
-    discountPercent: 0,
-    includedMileage: 'Point-to-point',
-    description: 'Stress-free airport pickups and drops with real-time flight tracking and luggage help.',
-    featured: false,
-    icon: Plane,
-    perks: [
-      'BIA Airport to Colombo / Negombo',
-      'Professional English-speaking driver',
-      '60-min complimentary wait time',
-      'Complimentary Wi-Fi & bottled water',
-    ],
-  },
-  {
-    _id: 'pkg-monthly',
-    name: 'Monthly Corporate',
-    category: 'Monthly',
-    tag: 'Long-Term',
-    price: 265000,
-    unit: '/ month',
-    discountPercent: 25,
-    includedMileage: '3,500 km included',
-    description: 'Cost-effective monthly mobility for corporate teams, expats, and long-term projects.',
-    featured: false,
-    icon: Calendar,
-    perks: [
-      '3,500 km monthly allowance',
-      'Scheduled maintenance & service included',
-      'Instant replacement vehicle guarantee',
-      'Consolidated monthly LKR invoicing',
-    ],
-  },
-  {
-    _id: 'pkg-wedding',
-    name: 'Royal Wedding VIP',
-    category: 'Wedding',
-    tag: 'Chauffeur & Decor',
-    price: 45000,
-    unit: '/ event',
-    discountPercent: 0,
-    includedMileage: '8 hours / 100 km',
-    description: 'Make a grand entrance with our flagship Mercedes-Benz, BMW, or Range Rover fleet.',
-    featured: false,
-    icon: Heart,
-    perks: [
-      'Complimentary floral ribbon decor',
-      'Uniformed VIP chauffeur',
-      'Flexible 8-hour ceremony window',
-      'Red-carpet photography standby',
-    ],
-  },
-  {
-    _id: 'pkg-daily',
-    name: 'City Day Explorer',
-    category: 'Daily',
-    tag: 'Self-Drive',
-    price: 14500,
-    unit: '/ day',
-    discountPercent: 0,
-    includedMileage: '150 km included',
-    description: 'Ideal for business meetings, city errands, or single-day trips around town.',
-    featured: false,
-    icon: Car,
-    perks: [
-      '150 km daily mileage included',
-      'Fuel-efficient Hybrid & Sedan options',
-      'Full A/C & sanitized interior',
-      'Instant digital confirmation',
-    ],
-  },
-];
+const CATEGORY_ICONS = {
+  Weekend: Sun,
+  Weekly: Briefcase,
+  'Airport Transfer': Plane,
+  Monthly: Calendar,
+  Wedding: Heart,
+  Daily: Car,
+};
 
 const CATEGORIES = ['All', 'Daily', 'Weekend', 'Weekly', 'Monthly', 'Airport Transfer', 'Wedding'];
 
 export default function PackagesPage() {
   const navigate = useNavigate();
-  const [packages, setPackages] = useState(CURATED_PACKAGES);
+  const [packages, setPackages] = useState([]);
+  const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState('All');
 
   useEffect(() => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
+    setLoading(true);
     apiClient
       .get('/catalog/packages')
       .then((res) => {
         const live = res.data?.data || [];
-        if (live.length > 0) {
-          const normalized = live.map((p) => ({
-            ...p,
-            tag: p.category,
-            unit: '',
-            featured: false,
-            icon: Package,
-            perks: p.perks?.length ? p.perks : [p.includedMileage || 'Flexible mileage', '24/7 Support'],
-          }));
-          setPackages([...normalized, ...CURATED_PACKAGES]);
-        }
+        const normalized = live.map((p) => ({
+          ...p,
+          tag: p.tag || p.category,
+          unit: p.unit || '',
+          icon: CATEGORY_ICONS[p.category] || Package,
+          perks:
+            p.perks?.length > 0
+              ? p.perks
+              : [p.includedMileage || 'Flexible mileage', '24/7 Support'],
+        }));
+        setPackages(normalized);
       })
       .catch(() => {
-        // Keep curated packages seamlessly
-      });
+        toast.error('Unable to load rental packages from Catalog Service.');
+        setPackages([]);
+      })
+      .finally(() => setLoading(false));
   }, []);
 
   const filteredPackages = useMemo(() => {
@@ -184,7 +79,7 @@ export default function PackagesPage() {
     }
 
     toast.success(`Selected "${pkg.name}" — pick a vehicle to apply this package!`);
-    navigate('/vehicles');
+    navigate('/vehicles', { state: { selectedPackageId: pkg._id } });
   };
 
   return (
@@ -222,7 +117,7 @@ export default function PackagesPage() {
             </div>
 
             <div className="inline-flex items-center gap-3 self-start lg:self-auto rounded-2xl bg-white/10 backdrop-blur-xl border border-white/15 px-5 py-3.5 text-xs sm:text-sm font-bold shadow-lg">
-              <span>{packages.length} Curated Plans</span>
+              <span>{packages.length} Active Plans</span>
               <span className="text-white/30">&bull;</span>
               <span className="text-[#00E5FF]">Up to 25% Savings</span>
             </div>
@@ -253,127 +148,159 @@ export default function PackagesPage() {
         </div>
 
         {/* 3. Packages Grid */}
-        <motion.div
-          layout
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 py-12"
-        >
-          <AnimatePresence mode="popLayout">
-            {filteredPackages.map((pkg) => {
-              const Icon = pkg.icon || Package;
-              const isHighlighted = pkg.featured;
+        {loading ? (
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 py-12">
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className="h-96 rounded-3xl bg-white border border-slate-100 animate-pulse p-8 space-y-4"
+              >
+                <div className="h-6 w-24 rounded-full bg-slate-100" />
+                <div className="h-7 w-2/3 rounded bg-slate-100" />
+                <div className="h-10 w-1/2 rounded bg-slate-100" />
+              </div>
+            ))}
+          </div>
+        ) : filteredPackages.length === 0 ? (
+          <div className="my-14 rounded-3xl bg-white border border-slate-100 p-12 text-center shadow-sm">
+            <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-[#00E5FF]/10 text-[#00B4D8] mb-4">
+              <Package className="h-8 w-8" />
+            </div>
+            <h3 className="text-xl font-extrabold text-[#0A1F44]">No packages in this category</h3>
+            <p className="mt-1.5 text-sm text-slate-500">
+              Try selecting another category or view all active rental packages.
+            </p>
+            <button
+              type="button"
+              onClick={() => setActiveCategory('All')}
+              className="mt-5 rounded-xl bg-[#0A1F44] px-5 py-2.5 text-sm font-bold text-white hover:bg-[#00B4D8] hover:text-[#0A1F44] transition cursor-pointer"
+            >
+              Show All Packages
+            </button>
+          </div>
+        ) : (
+          <motion.div
+            layout
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-7 py-12"
+          >
+            <AnimatePresence mode="popLayout">
+              {filteredPackages.map((pkg) => {
+                const Icon = pkg.icon || Package;
+                const isHighlighted = pkg.featured;
 
-              return isHighlighted ? (
-                <motion.div
-                  layout
-                  key={pkg._id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.35 }}
-                  className="bg-gradient-to-br from-[#06132B] via-[#0A1F44] to-[#0D2B5E] text-white rounded-3xl p-8 border-2 border-[#00E5FF]/50 shadow-[0_20px_50px_rgba(10,31,68,0.25)] relative overflow-hidden flex flex-col justify-between"
-                >
-                  <div className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-[#00E5FF]/20 blur-3xl" />
-                  <span className="absolute top-6 right-6 rounded-full bg-gradient-to-r from-[#00B4D8] to-[#00E5FF] px-3 py-1 text-xs font-bold text-[#0A1F44]">
-                    Most Popular
-                  </span>
-
-                  <div className="relative z-10">
-                    <div className="flex items-center gap-3">
-                      <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-[#00E5FF]">
-                        <Icon className="h-5 w-5" />
-                      </span>
-                      <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#00E5FF]">
-                        {pkg.tag}
-                      </span>
-                    </div>
-
-                    <h3 className="mt-5 text-2xl font-extrabold text-white">{pkg.name}</h3>
-                    <p className="mt-1.5 text-xs text-slate-300 leading-relaxed">{pkg.description}</p>
-
-                    <div className="mt-5 flex items-baseline gap-1.5">
-                      <span className="text-3xl font-extrabold text-white">
-                        LKR {Number(pkg.price || 0).toLocaleString()}
-                      </span>
-                      <span className="text-xs text-slate-300">{pkg.unit}</span>
-                    </div>
-
-                    <ul className="mt-6 space-y-2.5 text-xs sm:text-sm text-slate-200">
-                      {pkg.perks.map((feat) => (
-                        <li key={feat} className="flex items-start gap-2.5">
-                          <CheckCircle2 className="h-4 w-4 text-[#00E5FF] shrink-0 mt-0.5" />
-                          <span>{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleSelectPackage(pkg)}
-                    className="relative z-10 mt-8 w-full rounded-xl bg-gradient-to-r from-[#00B4D8] to-[#00E5FF] py-3.5 text-sm font-bold text-[#0A1F44] shadow-[0_0_20px_rgba(0,229,255,0.35)] hover:scale-[1.02] transition cursor-pointer"
+                return isHighlighted ? (
+                  <motion.div
+                    layout
+                    key={pkg._id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95 }}
+                    transition={{ duration: 0.35 }}
+                    className="bg-gradient-to-br from-[#06132B] via-[#0A1F44] to-[#0D2B5E] text-white rounded-3xl p-8 border-2 border-[#00E5FF]/50 shadow-[0_20px_50px_rgba(10,31,68,0.25)] relative overflow-hidden flex flex-col justify-between"
                   >
-                    Select Package
-                  </button>
-                </motion.div>
-              ) : (
-                <motion.div
-                  layout
-                  key={pkg._id}
-                  initial={{ opacity: 0, y: 20 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, scale: 0.95 }}
-                  transition={{ duration: 0.35 }}
-                  className="bg-white rounded-3xl p-8 border border-slate-200/80 shadow-[0_10px_30px_rgba(10,31,68,0.05)] hover:-translate-y-1.5 hover:border-[#00B4D8]/40 hover:shadow-[0_20px_40px_rgba(0,180,216,0.12)] transition-all duration-300 flex flex-col justify-between relative overflow-hidden"
-                >
-                  <div>
-                    <div className="flex items-center justify-between gap-2">
-                      <div className="flex items-center gap-2.5">
-                        <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#00E5FF]/10 text-[#00B4D8]">
+                    <div className="pointer-events-none absolute -top-16 -right-16 h-48 w-48 rounded-full bg-[#00E5FF]/20 blur-3xl" />
+                    <span className="absolute top-6 right-6 rounded-full bg-gradient-to-r from-[#00B4D8] to-[#00E5FF] px-3 py-1 text-xs font-bold text-[#0A1F44]">
+                      Most Popular
+                    </span>
+
+                    <div className="relative z-10">
+                      <div className="flex items-center gap-3">
+                        <span className="grid h-11 w-11 place-items-center rounded-2xl bg-white/10 text-[#00E5FF]">
                           <Icon className="h-5 w-5" />
                         </span>
-                        <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-[#0A1F44]">
+                        <span className="rounded-full bg-white/10 px-3 py-1 text-xs font-semibold text-[#00E5FF]">
                           {pkg.tag}
                         </span>
                       </div>
-                      {pkg.discountPercent > 0 && (
-                        <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
-                          {pkg.discountPercent}% Off
+
+                      <h3 className="mt-5 text-2xl font-extrabold text-white">{pkg.name}</h3>
+                      <p className="mt-1.5 text-xs text-slate-300 leading-relaxed">{pkg.description}</p>
+
+                      <div className="mt-5 flex items-baseline gap-1.5">
+                        <span className="text-3xl font-extrabold text-white">
+                          LKR {Number(pkg.price || 0).toLocaleString()}
                         </span>
-                      )}
+                        <span className="text-xs text-slate-300">{pkg.unit}</span>
+                      </div>
+
+                      <ul className="mt-6 space-y-2.5 text-xs sm:text-sm text-slate-200">
+                        {pkg.perks.map((feat) => (
+                          <li key={feat} className="flex items-start gap-2.5">
+                            <CheckCircle2 className="h-4 w-4 text-[#00E5FF] shrink-0 mt-0.5" />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
                     </div>
 
-                    <h3 className="mt-5 text-xl font-extrabold text-[#0A1F44]">{pkg.name}</h3>
-                    <p className="mt-1.5 text-xs text-slate-500 leading-relaxed">{pkg.description}</p>
-
-                    <div className="mt-5 flex items-baseline gap-1.5">
-                      <span className="text-3xl font-extrabold text-[#0A1F44]">
-                        LKR {Number(pkg.price || 0).toLocaleString()}
-                      </span>
-                      <span className="text-xs text-slate-400">{pkg.unit}</span>
-                    </div>
-
-                    <ul className="mt-6 space-y-2.5 text-xs sm:text-sm text-slate-600">
-                      {pkg.perks.map((feat) => (
-                        <li key={feat} className="flex items-start gap-2.5">
-                          <CheckCircle2 className="h-4 w-4 text-[#00B4D8] shrink-0 mt-0.5" />
-                          <span>{feat}</span>
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleSelectPackage(pkg)}
-                    className="mt-8 w-full rounded-xl border border-[#0A1F44]/20 bg-slate-50 py-3.5 text-sm font-bold text-[#0A1F44] transition-all duration-200 hover:bg-[#0A1F44] hover:text-white hover:border-[#0A1F44] cursor-pointer"
+                    <button
+                      type="button"
+                      onClick={() => handleSelectPackage(pkg)}
+                      className="relative z-10 mt-8 w-full rounded-xl bg-gradient-to-r from-[#00B4D8] to-[#00E5FF] py-3.5 text-sm font-bold text-[#0A1F44] shadow-[0_0_20px_rgba(0,229,255,0.35)] hover:scale-[1.02] transition cursor-pointer"
+                    >
+                      Select Package
+                    </button>
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    layout
+                    key={pkg._id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95 }}
+                    transition={{ duration: 0.35 }}
+                    className="bg-white rounded-3xl p-8 border border-slate-200/80 shadow-[0_10px_30px_rgba(10,31,68,0.05)] hover:-translate-y-1.5 hover:border-[#00B4D8]/40 hover:shadow-[0_20px_40px_rgba(0,180,216,0.12)] transition-all duration-300 flex flex-col justify-between relative overflow-hidden"
                   >
-                    Select Package
-                  </button>
-                </motion.div>
-              );
-            })}
-          </AnimatePresence>
-        </motion.div>
+                    <div>
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-2.5">
+                          <span className="grid h-10 w-10 place-items-center rounded-xl bg-[#00E5FF]/10 text-[#00B4D8]">
+                            <Icon className="h-5 w-5" />
+                          </span>
+                          <span className="rounded-full bg-slate-100 px-3 py-1 text-xs font-semibold text-[#0A1F44]">
+                            {pkg.tag}
+                          </span>
+                        </div>
+                        {pkg.discountPercent > 0 && (
+                          <span className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-700">
+                            {pkg.discountPercent}% Off
+                          </span>
+                        )}
+                      </div>
+
+                      <h3 className="mt-5 text-xl font-extrabold text-[#0A1F44]">{pkg.name}</h3>
+                      <p className="mt-1.5 text-xs text-slate-500 leading-relaxed">{pkg.description}</p>
+
+                      <div className="mt-5 flex items-baseline gap-1.5">
+                        <span className="text-3xl font-extrabold text-[#0A1F44]">
+                          LKR {Number(pkg.price || 0).toLocaleString()}
+                        </span>
+                        <span className="text-xs text-slate-400">{pkg.unit}</span>
+                      </div>
+
+                      <ul className="mt-6 space-y-2.5 text-xs sm:text-sm text-slate-600">
+                        {pkg.perks.map((feat) => (
+                          <li key={feat} className="flex items-start gap-2.5">
+                            <CheckCircle2 className="h-4 w-4 text-[#00B4D8] shrink-0 mt-0.5" />
+                            <span>{feat}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleSelectPackage(pkg)}
+                      className="mt-8 w-full rounded-xl border border-[#0A1F44]/20 bg-slate-50 py-3.5 text-sm font-bold text-[#0A1F44] transition-all duration-200 hover:bg-[#0A1F44] hover:text-white hover:border-[#0A1F44] cursor-pointer"
+                    >
+                      Select Package
+                    </button>
+                  </motion.div>
+                );
+              })}
+            </AnimatePresence>
+          </motion.div>
+        )}
 
         {/* 4. Bottom Custom Corporate / Fleet CTA Banner */}
         <motion.div

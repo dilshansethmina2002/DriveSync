@@ -1,11 +1,13 @@
 import { Car, Fuel, Gauge, Luggage, MapPin, ShieldCheck, Snowflake, Users, X } from 'lucide-react';
 import Button from './ui/Button';
 import { formatMoney } from '../utils/format';
+import { getVehicleBadgeMeta } from '../utils/statusStyles';
 
 export default function VehicleDetailModal({ vehicle, onClose, onRentNow }) {
   if (!vehicle) return null;
 
-  const available = vehicle.isAvailable !== false;
+  const badge = getVehicleBadgeMeta(vehicle);
+  const available = badge.available;
 
   const specs = [
     { icon: Users, label: 'Seats', value: `${vehicle.seats || 5} Passengers` },
@@ -45,13 +47,9 @@ export default function VehicleDetailModal({ vehicle, onClose, onRentNow }) {
           </button>
 
           <span
-            className={`absolute left-4 top-4 rounded-full px-3 py-1 text-xs font-bold shadow ${
-              available
-                ? 'bg-emerald-500 text-white'
-                : 'bg-amber-500 text-white'
-            }`}
+            className={`absolute left-4 top-4 rounded-full px-3 py-1 text-xs font-bold shadow ${badge.solidClass}`}
           >
-            {available ? 'Available' : 'Currently Rented'}
+            {badge.label}
           </span>
         </div>
 
@@ -110,7 +108,7 @@ export default function VehicleDetailModal({ vehicle, onClose, onRentNow }) {
                 onRentNow(vehicle);
               }}
             >
-              {available ? 'Rent Now' : 'Currently Unavailable'}
+              {available ? 'Rent Now' : badge.label}
             </Button>
           </div>
         </div>

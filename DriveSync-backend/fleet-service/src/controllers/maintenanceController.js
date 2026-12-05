@@ -4,6 +4,7 @@
 import { matchedData } from 'express-validator';
 import * as maintenanceService from '../services/maintenanceService.js';
 import { producer } from '../config/kafka.js';
+import { syncVehicleToCatalog } from '../utils/catalogSync.js';
 
 const publishVehicleStatusUpdated = async (vehicleId, status) => {
   try {
@@ -29,6 +30,7 @@ export const recordMaintenance = async (req, res) => {
 
   // Sync status with Catalog Service (e.g. 'Under Maintenance' -> isAvailable: false)
   await publishVehicleStatusUpdated(vehicle.vehicleId, vehicle.currentStatus);
+  await syncVehicleToCatalog(vehicle.vehicleId, vehicle.currentStatus, vehicle.mileage);
 
   res.status(201).json({
     success: true,
@@ -65,6 +67,7 @@ export const completeMaintenance = async (req, res) => {
 
   // Sync status with Catalog Service (e.g. 'Available' -> isAvailable: true)
   await publishVehicleStatusUpdated(vehicle.vehicleId, vehicle.currentStatus);
+  await syncVehicleToCatalog(vehicle.vehicleId, vehicle.currentStatus, vehicle.mileage);
 
   res.status(200).json({ success: true, message, data: { maintenance: record, vehicle } });
 };

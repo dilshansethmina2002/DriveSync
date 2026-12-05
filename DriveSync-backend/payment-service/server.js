@@ -17,10 +17,12 @@ const startServer = async () => {
   // so the API never accepts requests it cannot save.
   await connectDB(config.mongoUri);
 
-  // Connect to Kafka (falls back gracefully to REST-only mode if broker is down)
+  // Connect to Kafka (falls back gracefully to REST-only mode if broker is down or disabled)
   try {
-    await connectKafka();
-    await startPaymentConsumer();
+    const kafkaConnected = await connectKafka();
+    if (kafkaConnected) {
+      await startPaymentConsumer();
+    }
   } catch (err) {
     console.warn('Kafka connection warning (running in REST-only mode):', err.message);
   }

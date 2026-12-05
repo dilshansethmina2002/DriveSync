@@ -240,13 +240,66 @@ export const getAllUsers = async (req, res) => {
         if (search) {
             query.$or = [
                 { name: { $regex: search, $options: 'i' } },
-                { email: { $regex: search, $options: 'i' } }
+                { email: { $regex: search, $options: 'i' } },
+                { phone: { $regex: search, $options: 'i' } },
+                { licenseNumber: { $regex: search, $options: 'i' } }
             ];
         }
         if (role) query.role = role;
 
         const users = await User.find(query).select('-password').sort({ createdAt: -1 });
         res.status(200).json({ success: true, count: users.length, data: users });
+    } catch (err) {
+        res.status(500).json({ success: false, message: "Server Error", error: err.message });
+    }
+};
+
+// 7b. Admin: Create Walk-in Customer Account manually
+export const createCustomerByAdmin = async (req, res) => {
+    try {
+        const { name, email, password, phone = '', address = '', licenseNumber = '' } = req.body;
+
+        if (!name || !email) {
+            return res.status(400).json({ success: false, message: "Customer name and email are required." });
+        }
+
+        const existing = await User.findOne({ email: email.toLowerCase() });
+        if (existing) {
+            return res.status(409).json({
+                success: false,
+                message: "An account with this email already exists. Please search and select it instead."
+            });
+        }
+
+        const rawPassword = (password && String(password).trim()) || `DriveSync@${Math.floor(1000 + Math.random() * 9000)}`;
+        const documentUrl = req.file ? `/uploads/licenses/${req.file.filename}` : '';
+        const hasLicenseDoc = Boolean(documentUrl);
+
+        const newUser = new User({
+            name: String(name).trim(),
+            email: String(email).toLowerCase().trim(),
+            password: rawPassword,
+            role: 'Customer',
+            phone: String(phone).trim(),
+            address: String(address).trim(),
+            licenseNumber: String(licenseNumber).trim(),
+            drivingLicenseUrl: documentUrl,
+            documentStatus: hasLicenseDoc ? 'Verified' : 'Not Submitted',
+            isVerified: hasLicenseDoc,
+            ...(hasLicenseDoc ? { verifiedAt: new Date(), verifiedBy: req.user.id } : {})
+        });
+
+        await newUser.save();
+
+        const safeUser = newUser.toObject();
+        delete safeUser.password;
+
+        res.status(201).json({
+            success: true,
+            message: "Customer account created successfully.",
+            data: safeUser,
+            ...(password && String(password).trim() ? {} : { temporaryPassword: rawPassword })
+        });
     } catch (err) {
         res.status(500).json({ success: false, message: "Server Error", error: err.message });
     }

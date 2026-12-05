@@ -44,7 +44,7 @@ export default function Sidebar({ user, open, onClose, onLogout }) {
         </div>
 
         {/* Menu */}
-        <nav className="relative flex-1 space-y-6 overflow-y-auto px-3 py-4">
+        <nav className="relative flex-1 space-y-6 overflow-y-auto ds-sidebar-scroll px-3 py-4">
           {NAV_SECTIONS.filter((s) => canSee(s.roles, admin)).map((section) => (
             <div key={section.title}>
               <p className="mb-2 px-3 text-[10px] font-bold uppercase tracking-[0.16em] text-white/40">{section.title}</p>

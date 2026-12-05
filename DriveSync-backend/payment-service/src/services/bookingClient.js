@@ -66,7 +66,7 @@ export const confirmBooking = async (bookingId) => {
     const response = await fetch(`${config.bookingServiceUrl}/api/bookings/${encodeURIComponent(bookingId)}/status`, {
       method: 'PATCH',
       headers: internalHeaders(),
-      body: JSON.stringify({ status: 'Confirmed' }),
+      body: JSON.stringify({ status: 'Booked' }),
       signal: AbortSignal.timeout(TIMEOUT_MS),
     });
     if (!response.ok) {
@@ -76,6 +76,27 @@ export const confirmBooking = async (bookingId) => {
     return true;
   } catch (error) {
     console.warn(`Could not confirm booking ${bookingId}: ${error.message}`);
+    return false;
+  }
+};
+
+/**
+ * Only auto-confirm legacy 'Pending' bookings on payment;
+ * 'Temporary Booking' waits for Admin Approve/Reject, and 'Booked'/'Ongoing'/'Completed' stay unchanged.
+ */
+export const confirmBookingIfPending = async (bookingId) => {
+  try {
+    const res = await fetch(`${config.bookingServiceUrl}/api/bookings/${encodeURIComponent(bookingId)}`, {
+      headers: internalHeaders(),
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    if (!res.ok) return false;
+    const body = await res.json();
+    if (body?.data?.status === 'Pending') {
+      return confirmBooking(bookingId);
+    }
+    return true;
+  } catch {
     return false;
   }
 };
